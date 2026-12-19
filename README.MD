@@ -22,4 +22,6 @@ The firmware matches documented ID registers for the devices marked implemented 
 
 The INA228 detector checks the chip IDs, exercises the accumulator clear command, and runs a single-shot temperature conversion. Use it on an isolated bench breakout. It deliberately erases stored charge and energy counts and can clear latched alerts. An INA228 result verifies the tested behavior. Breakout provenance requires separate evidence.
 
+For a bench ADS1115 with default settings, the tester samples the analog inputs and checks the low four result bits. An unresolved shared ADS signature is shown as **ADS1x15?**. The address by itself is only a candidate, as several models can respond at `0x48`.
+
 See [IDENTIFICATION.MD](IDENTIFICATION.MD) for the INA228 sequence and documented probes for future detectors.
