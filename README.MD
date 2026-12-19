@@ -16,7 +16,9 @@ The built-in OLED uses SDA GPIO5, SCL GPIO6, and address `0x3C`. The sketch driv
 2. Select **ESP32C3 Dev Module** and the board's port. Enable **USB CDC On Boot** when using native USB.
 3. Upload the sketch. Open Serial Monitor at 115200 baud for detailed results.
 
-The tool scans the external bus at startup and when you press and release **BOOT**. It shows each detected address for two seconds in large Logisoso text, then shows **INA228** or **UNKNOWN** in a smaller font. It shows **N/A** first if no address responds. The result stays on screen until the next test. [Espressif USB setup](https://docs.espressif.com/projects/arduino-esp32/en/latest/tutorials/cdc_dfu_flash.html)
+The tool scans the external bus at startup and when you press and release **BOOT**. It shows each detected address for two seconds in large Logisoso text, then shows the detected device name (or **UNKNOWN**) in a smaller font. It shows **N/A** first if no address responds. The result stays on screen until the next test. [Espressif USB setup](https://docs.espressif.com/projects/arduino-esp32/en/latest/tutorials/cdc_dfu_flash.html)
+
+The firmware matches documented ID registers for the devices marked implemented in [IDENTIFICATION.MD](IDENTIFICATION.MD). A shared ID can produce a family label such as **ADXL34x**, **BME68x**, or **LPS25Hx**. The first matching device is shown.
 
 The INA228 detector checks the chip IDs, exercises the accumulator clear command, and runs a single-shot temperature conversion. Use it on an isolated bench breakout. It deliberately erases stored charge and energy counts and can clear latched alerts. An INA228 result verifies the tested behavior. Breakout provenance requires separate evidence.
 
