@@ -1,0 +1,23 @@
+# I2C_Tester
+
+A handheld I²C scanner and chip identifier for the ESP32-C3 SuperMini with a 0.42-inch OLED.
+
+## Prerequisites
+
+- ESP32-C3 SuperMini with a 72×40 SSD1306 OLED and a USB data cable.
+- An isolated, 3.3 V-compatible I²C breakout. For the Adafruit INA228, connect logic VIN to 3V3, GND to GND, SDA to GPIO8, and SCL to GPIO9. Leave VIN+, VIN−, and VBUS disconnected.
+- Arduino IDE, Espressif's **esp32** board support, and **U8g2**. The build was bench-tested with Arduino-ESP32 2.0.17 and U8g2 2.36.12.
+
+The built-in OLED uses SDA GPIO5, SCL GPIO6, and address `0x3C`. The sketch drives GPIO10 high to match the original scanner's board configuration. GPIO9 is both the external bus clock and BOOT, so testing starts after the button is released. [Adafruit pinout](https://learn.adafruit.com/adafruit-ina228-i2c-power-monitor/pinouts) · [ESP32-C3 boot mode](https://docs.espressif.com/projects/esptool/en/latest/esp32c3/advanced-topics/boot-mode-selection.html)
+
+## Build and use
+
+1. Open [INA228Check/INA228Check.ino](INA228Check/INA228Check.ino) in Arduino IDE.
+2. Select **ESP32C3 Dev Module** and the board's port. Enable **USB CDC On Boot** when using native USB.
+3. Upload the sketch. Open Serial Monitor at 115200 baud for detailed results.
+
+The tool scans the external bus at startup and when you press and release **BOOT**. It shows each detected address for two seconds in large Logisoso text, then shows **INA228** or **UNKNOWN** in a smaller font. It shows **N/A** first if no address responds. The result stays on screen until the next test. [Espressif USB setup](https://docs.espressif.com/projects/arduino-esp32/en/latest/tutorials/cdc_dfu_flash.html)
+
+The INA228 detector checks the chip IDs, exercises the accumulator clear command, and runs a single-shot temperature conversion. Use it on an isolated bench breakout. It deliberately erases stored charge and energy counts and can clear latched alerts. An INA228 result verifies the tested behavior. Breakout provenance requires separate evidence.
+
+See [IDENTIFICATION.MD](IDENTIFICATION.MD) for the INA228 sequence and documented probes for future detectors.
