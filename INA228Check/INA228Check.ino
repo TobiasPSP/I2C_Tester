@@ -263,26 +263,7 @@ bool beginExternalBus() {
   return true;
 }
 
-bool identifyIna228(uint8_t address7bit) {
-  // TI INA228 Table 7-2 lists the supported addresses.
-  if (address7bit < 0x40 || address7bit > 0x4F) {
-    return false;
-  }
-
-  uint16_t manufacturer = 0;
-  uint16_t device = 0;
-  if (!readRegister16(address7bit, manufacturerRegister, manufacturer) ||
-      !readRegister16(address7bit, deviceRegister, device)) {
-    Serial.printf("0x%02X: INA228 ID register read failed.\n", unsigned(address7bit));
-    return false;
-  }
-  const bool match = idsMatch(manufacturer, device);
-  Serial.printf("0x%02X: ID %s %04X/%04X.\n", unsigned(address7bit),
-                match ? "OK" : "mismatch", unsigned(manufacturer), unsigned(device));
-  if (!match) {
-    return false;
-  }
-
+bool checkIna228Behavior(uint8_t address7bit) {
   bool energyWasZero = false;
   bool chargeWasZero = false;
   const char *counterFailure = checkAccumulators(address7bit, energyWasZero, chargeWasZero);
@@ -303,9 +284,75 @@ bool identifyIna228(uint8_t address7bit) {
   return true;
 }
 
+struct IdRegisterCheck {
+  uint8_t address;
+  uint8_t size_bytes;
+  uint16_t mask;
+  uint16_t expected;
+};
+
+struct DeviceId {
+  const char *label;
+  uint8_t firstAddress7bit;
+  uint8_t lastAddress7bit;
+  IdRegisterCheck first;
+  IdRegisterCheck second;
+  bool (*checkBehavior)(uint8_t);
+};
+
+bool matchesIdRegister(uint8_t address7bit, const IdRegisterCheck &check);
+
+// Source and model-specific caveats are listed in IDENTIFICATION.MD.
+// Multi-byte match values below are written in wire order.
+constexpr DeviceId deviceIds[] = {
+  {"INA228",   0x40, 0x4F, {manufacturerRegister, 2, 0xFFFF, tiManufacturerId},
+                           {deviceRegister, 2, 0xFFF0, ina228DieId << 4}, checkIna228Behavior},
+  {"INA238",   0x40, 0x4F, {0x3E, 2, 0xFFFF, 0x5449}, {0x3F, 2, 0xFFF0, 0x2380}, nullptr},
+  {"HDC1080",  0x40, 0x40, {0xFE, 2, 0xFFFF, 0x5449}, {0xFF, 2, 0xFFFF, 0x1050}, nullptr},
+  {"INA226",   0x40, 0x4F, {0xFE, 2, 0xFFFF, 0x5449}, {0xFF, 2, 0xFFFE, 0x2260}, nullptr},
+  {"MCP9808",  0x18, 0x1F, {0x06, 2, 0xFFFF, 0x0054}, {0x07, 2, 0xFF00, 0x0400}, nullptr},
+  {"TMP117",   0x48, 0x4B, {0x0F, 2, 0x0FFF, 0x0117}, {}, nullptr},
+  {"BME280",   0x76, 0x77, {0xD0, 1, 0x00FF, 0x0060}, {}, nullptr},
+  {"BMP280",   0x76, 0x77, {0xD0, 1, 0x00FF, 0x0058}, {}, nullptr},
+  {"BME68x",   0x76, 0x77, {0xD0, 1, 0x00FF, 0x0061}, {}, nullptr},
+  {"BMP388",   0x76, 0x77, {0x00, 1, 0x00FF, 0x0050}, {}, nullptr},
+  {"LIS3DH",   0x18, 0x19, {0x0F, 1, 0x00FF, 0x0033}, {}, nullptr},
+  {"LIS3DSH",  0x1D, 0x1E, {0x0F, 1, 0x00FF, 0x003F}, {}, nullptr},
+  {"ADXL34x",  0x1D, 0x1D, {0x00, 1, 0x00FF, 0x00E5}, {}, nullptr},
+  {"ADXL34x",  0x53, 0x53, {0x00, 1, 0x00FF, 0x00E5}, {}, nullptr},
+  {"BNO055",   0x28, 0x29, {0x07, 1, 0x00FF, 0x0000}, {0x00, 1, 0x00FF, 0x00A0}, nullptr},
+  {"HTS221",   0x5F, 0x5F, {0x0F, 1, 0x00FF, 0x00BC}, {}, nullptr},
+  {"LPS25Hx",  0x5C, 0x5D, {0x0F, 1, 0x00FF, 0x00BD}, {}, nullptr},
+  {"CCS811",   0x5A, 0x5B, {0x20, 1, 0x00FF, 0x0081}, {0x21, 1, 0x00F0, 0x0010}, nullptr},
+  {"VCNL4040", 0x60, 0x60, {0x0C, 2, 0xFFFF, 0x8601}, {}, nullptr},
+};
+
+bool matchesIdRegister(uint8_t address7bit, const IdRegisterCheck &check) {
+  if (check.size_bytes == 0) {
+    return true;
+  }
+  uint8_t bytes[2] = {};
+  if (!readRegisterBytes(address7bit, check.address, bytes, check.size_bytes)) {
+    return false;
+  }
+  const uint16_t value = check.size_bytes == 1 ? bytes[0] : registerWord(bytes[0], bytes[1]);
+  return (value & check.mask) == check.expected;
+}
+
 const char *identifyDevice(uint8_t address7bit) {
-  if (identifyIna228(address7bit)) {
-    return "INA228";
+  for (const DeviceId &device : deviceIds) {
+    if (address7bit < device.firstAddress7bit || address7bit > device.lastAddress7bit ||
+        !matchesIdRegister(address7bit, device.first) ||
+        !matchesIdRegister(address7bit, device.second)) {
+      continue;
+    }
+
+    Serial.printf("0x%02X: %s identification registers match.\n",
+                  unsigned(address7bit), device.label);
+    if (device.checkBehavior != nullptr && !device.checkBehavior(address7bit)) {
+      return "UNKNOWN";
+    }
+    return device.label;
   }
   return "UNKNOWN";
 }
@@ -340,7 +387,14 @@ void runTest() {
   const char *identification = "UNKNOWN";
   if (foundCount != 0 && beginExternalBus()) {
     for (size_t index = 0; index < foundCount; ++index) {
-      identification = identifyDevice(found[index]);
+      const uint8_t address = found[index];
+      const uint8_t status = probeAddress(address);
+      if (status != 0) {
+        Serial.printf("0x%02X stopped responding after the scan (Wire status %u).\n",
+                      unsigned(address), unsigned(status));
+        continue;
+      }
+      identification = identifyDevice(address);
       if (strcmp(identification, "UNKNOWN") != 0) {
         break;
       }
