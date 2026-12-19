@@ -216,7 +216,7 @@ const char *checkAdc(uint8_t address7bit, float &dieTemperature_C) {
   return failure;
 }
 
-void showDisplay(const char *label, bool deviceName) {
+void showDisplay(const char *label, bool deviceName, const char *purpose) {
   // The ESP32-C3 shares its hardware I2C controller between the two buses.
   Wire.end();
   if (!oledReady) {
@@ -249,7 +249,12 @@ void showDisplay(const char *label, bool deviceName) {
   oled.setFontPosBaseline();
   const int x = (width - oled.getStrWidth(label)) / 2;
   const int baseline = (oled.getDisplayHeight() + oled.getAscent() + oled.getDescent()) / 2;
-  oled.drawStr(x, baseline, label);
+  oled.drawStr(x, purpose == nullptr ? baseline : 21, label);
+  if (purpose != nullptr) {
+    oled.setFont(u8g2_font_logisoso16_tf);
+    const int purposeX = (width - oled.getStrWidth(purpose)) / 2;
+    oled.drawStr(purposeX, 39, purpose);
+  }
   oled.sendBuffer();
   Wire.end();
 }
@@ -293,6 +298,7 @@ struct IdRegisterCheck {
 
 struct DeviceId {
   const char *label;
+  const char *purpose;
   uint8_t firstAddress7bit;
   uint8_t lastAddress7bit;
   IdRegisterCheck first;
@@ -305,26 +311,26 @@ bool matchesIdRegister(uint8_t address7bit, const IdRegisterCheck &check);
 // Source and model-specific caveats are listed in IDENTIFICATION.MD.
 // Multi-byte match values below are written in wire order.
 constexpr DeviceId deviceIds[] = {
-  {"INA228",   0x40, 0x4F, {manufacturerRegister, 2, 0xFFFF, tiManufacturerId},
+  {"INA228", "POWER",   0x40, 0x4F, {manufacturerRegister, 2, 0xFFFF, tiManufacturerId},
                            {deviceRegister, 2, 0xFFF0, ina228DieId << 4}, checkIna228Behavior},
-  {"INA238",   0x40, 0x4F, {0x3E, 2, 0xFFFF, 0x5449}, {0x3F, 2, 0xFFF0, 0x2380}, nullptr},
-  {"HDC1080",  0x40, 0x40, {0xFE, 2, 0xFFFF, 0x5449}, {0xFF, 2, 0xFFFF, 0x1050}, nullptr},
-  {"INA226",   0x40, 0x4F, {0xFE, 2, 0xFFFF, 0x5449}, {0xFF, 2, 0xFFFE, 0x2260}, nullptr},
-  {"MCP9808",  0x18, 0x1F, {0x06, 2, 0xFFFF, 0x0054}, {0x07, 2, 0xFF00, 0x0400}, nullptr},
-  {"TMP117",   0x48, 0x4B, {0x0F, 2, 0x0FFF, 0x0117}, {}, nullptr},
-  {"BME280",   0x76, 0x77, {0xD0, 1, 0x00FF, 0x0060}, {}, nullptr},
-  {"BMP280",   0x76, 0x77, {0xD0, 1, 0x00FF, 0x0058}, {}, nullptr},
-  {"BME68x",   0x76, 0x77, {0xD0, 1, 0x00FF, 0x0061}, {}, nullptr},
-  {"BMP388",   0x76, 0x77, {0x00, 1, 0x00FF, 0x0050}, {}, nullptr},
-  {"LIS3DH",   0x18, 0x19, {0x0F, 1, 0x00FF, 0x0033}, {}, nullptr},
-  {"LIS3DSH",  0x1D, 0x1E, {0x0F, 1, 0x00FF, 0x003F}, {}, nullptr},
-  {"ADXL34x",  0x1D, 0x1D, {0x00, 1, 0x00FF, 0x00E5}, {}, nullptr},
-  {"ADXL34x",  0x53, 0x53, {0x00, 1, 0x00FF, 0x00E5}, {}, nullptr},
-  {"BNO055",   0x28, 0x29, {0x07, 1, 0x00FF, 0x0000}, {0x00, 1, 0x00FF, 0x00A0}, nullptr},
-  {"HTS221",   0x5F, 0x5F, {0x0F, 1, 0x00FF, 0x00BC}, {}, nullptr},
-  {"LPS25Hx",  0x5C, 0x5D, {0x0F, 1, 0x00FF, 0x00BD}, {}, nullptr},
-  {"CCS811",   0x5A, 0x5B, {0x20, 1, 0x00FF, 0x0081}, {0x21, 1, 0x00F0, 0x0010}, nullptr},
-  {"VCNL4040", 0x60, 0x60, {0x0C, 2, 0xFFFF, 0x8601}, {}, nullptr},
+  {"INA238", "POWER",   0x40, 0x4F, {0x3E, 2, 0xFFFF, 0x5449}, {0x3F, 2, 0xFFF0, 0x2380}, nullptr},
+  {"HDC1080", "HUMID",  0x40, 0x40, {0xFE, 2, 0xFFFF, 0x5449}, {0xFF, 2, 0xFFFF, 0x1050}, nullptr},
+  {"INA226", "POWER",   0x40, 0x4F, {0xFE, 2, 0xFFFF, 0x5449}, {0xFF, 2, 0xFFFE, 0x2260}, nullptr},
+  {"MCP9808", "TEMP",  0x18, 0x1F, {0x06, 2, 0xFFFF, 0x0054}, {0x07, 2, 0xFF00, 0x0400}, nullptr},
+  {"TMP117", "TEMP",   0x48, 0x4B, {0x0F, 2, 0x0FFF, 0x0117}, {}, nullptr},
+  {"BME280", "ENV",   0x76, 0x77, {0xD0, 1, 0x00FF, 0x0060}, {}, nullptr},
+  {"BMP280", "PRESS",   0x76, 0x77, {0xD0, 1, 0x00FF, 0x0058}, {}, nullptr},
+  {"BME68x", "ENV",   0x76, 0x77, {0xD0, 1, 0x00FF, 0x0061}, {}, nullptr},
+  {"BMP388", "PRESS",   0x76, 0x77, {0x00, 1, 0x00FF, 0x0050}, {}, nullptr},
+  {"LIS3DH", "ACCEL",   0x18, 0x19, {0x0F, 1, 0x00FF, 0x0033}, {}, nullptr},
+  {"LIS3DSH", "ACCEL",  0x1D, 0x1E, {0x0F, 1, 0x00FF, 0x003F}, {}, nullptr},
+  {"ADXL34x", "ACCEL",  0x1D, 0x1D, {0x00, 1, 0x00FF, 0x00E5}, {}, nullptr},
+  {"ADXL34x", "ACCEL",  0x53, 0x53, {0x00, 1, 0x00FF, 0x00E5}, {}, nullptr},
+  {"BNO055", "IMU",   0x28, 0x29, {0x07, 1, 0x00FF, 0x0000}, {0x00, 1, 0x00FF, 0x00A0}, nullptr},
+  {"HTS221", "HUMID",   0x5F, 0x5F, {0x0F, 1, 0x00FF, 0x00BC}, {}, nullptr},
+  {"LPS25Hx", "PRESS",  0x5C, 0x5D, {0x0F, 1, 0x00FF, 0x00BD}, {}, nullptr},
+  {"CCS811", "AIR",   0x5A, 0x5B, {0x20, 1, 0x00FF, 0x0081}, {0x21, 1, 0x00F0, 0x0010}, nullptr},
+  {"VCNL4040", "PROX", 0x60, 0x60, {0x0C, 2, 0xFFFF, 0x8601}, {}, nullptr},
 };
 
 bool matchesIdRegister(uint8_t address7bit, const IdRegisterCheck &check) {
@@ -419,7 +425,8 @@ const char *identifyAdsConverter(uint8_t address7bit) {
   return "ADS1x15?";
 }
 
-const char *identifyDevice(uint8_t address7bit) {
+const char *identifyDevice(uint8_t address7bit, const char *&purpose) {
+  purpose = nullptr;
   for (const DeviceId &device : deviceIds) {
     if (address7bit < device.firstAddress7bit || address7bit > device.lastAddress7bit ||
         !matchesIdRegister(address7bit, device.first) ||
@@ -432,15 +439,20 @@ const char *identifyDevice(uint8_t address7bit) {
     if (device.checkBehavior != nullptr && !device.checkBehavior(address7bit)) {
       return "UNKNOWN";
     }
+    purpose = device.purpose;
     return device.label;
   }
-  return identifyAdsConverter(address7bit);
+  const char *ads = identifyAdsConverter(address7bit);
+  if (strcmp(ads, "UNKNOWN") != 0) {
+    purpose = "ADC";
+  }
+  return ads;
 }
 
 void runTest() {
   ++testRun;
   Serial.printf("Starting scan #%lu.\n", static_cast<unsigned long>(testRun));
-  showDisplay("SCAN", false);
+  showDisplay("SCAN", false, nullptr);
 
   uint8_t found[lastScanAddress7bit - firstScanAddress7bit + 1];
   size_t foundCount = 0;
@@ -454,17 +466,18 @@ void runTest() {
   }
 
   if (foundCount == 0) {
-    showDisplay("N/A", false);
+    showDisplay("N/A", false, nullptr);
     delay(scanAddressDisplay_ms);
   }
   for (size_t index = 0; index < foundCount; ++index) {
     char addressLabel[3];
     snprintf(addressLabel, sizeof(addressLabel), "%02X", unsigned(found[index]));
-    showDisplay(addressLabel, false);
+    showDisplay(addressLabel, false, nullptr);
     delay(scanAddressDisplay_ms);
   }
 
   const char *identification = "UNKNOWN";
+  const char *purpose = nullptr;
   if (foundCount != 0 && beginExternalBus()) {
     for (size_t index = 0; index < foundCount; ++index) {
       const uint8_t address = found[index];
@@ -474,14 +487,17 @@ void runTest() {
                       unsigned(address), unsigned(status));
         continue;
       }
-      identification = identifyDevice(address);
+      identification = identifyDevice(address, purpose);
       if (strcmp(identification, "UNKNOWN") != 0) {
         break;
       }
     }
   }
   Serial.printf("Identification: %s.\n", identification);
-  showDisplay(identification, true);
+  if (purpose != nullptr) {
+    Serial.printf("Purpose: %s.\n", purpose);
+  }
+  showDisplay(identification, true, purpose);
 }
 
 void waitForBootButton(bool pressed) {
@@ -500,7 +516,7 @@ void setup() {
   digitalWrite(scannerPullupPin, HIGH);
   delay(1500);  // Give native USB serial time to reconnect after reset.
   Serial.println("INA228 tester started.");
-  showDisplay("READY", false);
+  showDisplay("READY", false, nullptr);
   pinMode(sclPin, INPUT_PULLUP);
   Serial.printf("BOOT/GPIO9 before first test: %s.\n", digitalRead(sclPin) == HIGH ? "HIGH" : "LOW");
   waitForBootButton(false);
