@@ -339,6 +339,86 @@ bool matchesIdRegister(uint8_t address7bit, const IdRegisterCheck &check) {
   return (value & check.mask) == check.expected;
 }
 
+// TI ADS101x and ADS111x datasheets, register maps and single-shot mode.
+constexpr uint8_t adsConversionRegister = 0x00;
+constexpr uint8_t adsConfigRegister = 0x01;
+constexpr uint16_t adsStartOrReadyMask = 0x8000;
+constexpr uint16_t adsMuxMask = 0x7000;
+constexpr uint16_t adsResetConfig = 0x8583;
+constexpr uint16_t adsConversionLowBits = 0x000F;
+constexpr uint32_t adsConversionTimeout_ms = 25;  // Default rate: 128 SPS on ADS1115.
+constexpr uint8_t adsSamplesPerInput = 4;
+
+bool readAdsSingleShot(uint8_t address7bit, uint8_t input, uint16_t &sample) {
+  // MUX codes 4–7 select AIN0–AIN3 relative to ground. Keep reset-state
+  // gain, data rate, single-shot mode, and comparator-disabled settings.
+  const uint16_t settings = (adsResetConfig & ~(adsMuxMask | adsStartOrReadyMask)) |
+      (static_cast<uint16_t>(4 + input) << 12);
+  if (!writeRegister16(address7bit, adsConfigRegister, settings | adsStartOrReadyMask)) {
+    return false;
+  }
+  const uint32_t started_ms = millis();
+  do {
+    uint16_t config = 0;
+    if (!readRegister16(address7bit, adsConfigRegister, config) ||
+        (config & ~adsStartOrReadyMask) != settings) {
+      return false;
+    }
+    if ((config & adsStartOrReadyMask) != 0) {
+      return readRegister16(address7bit, adsConversionRegister, sample);
+    }
+    delay(1);
+  } while (millis() - started_ms < adsConversionTimeout_ms);
+  return false;
+}
+
+const char *identifyAdsConverter(uint8_t address7bit) {
+  if (address7bit < 0x48 || address7bit > 0x4B ||
+      !matchesIdRegister(address7bit, {0x02, 2, 0xFFFF, 0x8000}) ||
+      !matchesIdRegister(address7bit, {0x03, 2, 0xFFFF, 0x7FFF})) {
+    return "UNKNOWN";
+  }
+
+  uint16_t originalConfig = 0;
+  if (!readRegister16(address7bit, adsConfigRegister, originalConfig) ||
+      originalConfig != adsResetConfig) {
+    Serial.println("ADS threshold signature matched. Skipping conversions without idle reset config.");
+    return "ADS1x15?";
+  }
+
+  bool sampleOk = true;
+  bool hasLowBits = false;
+  for (uint8_t input = 0; input < 4 && sampleOk && !hasLowBits; ++input) {
+    for (uint8_t attempt = 0; attempt < adsSamplesPerInput; ++attempt) {
+      uint16_t sample = 0;
+      sampleOk = readAdsSingleShot(address7bit, input, sample);
+      if (!sampleOk) {
+        break;
+      }
+      Serial.printf("ADS AIN%u raw=0x%04X.\n", unsigned(input), unsigned(sample));
+      if ((sample & adsConversionLowBits) != 0) {
+        hasLowBits = true;
+        break;
+      }
+    }
+  }
+
+  uint16_t restored = 0;
+  if (!writeRegister16(address7bit, adsConfigRegister, originalConfig & ~adsStartOrReadyMask) ||
+      !readRegister16(address7bit, adsConfigRegister, restored) ||
+      restored != originalConfig) {
+    Serial.println("ADS config restore could not be verified. Power-cycle before reuse.");
+    return "UNKNOWN";
+  }
+  if (sampleOk && hasLowBits) {
+    Serial.println("ADS signature and 16-bit conversion data match ADS1115.");
+    return "ADS1115";
+  }
+  Serial.println(sampleOk ? "ADS low four bits stayed zero. Resolution inconclusive."
+                          : "ADS conversion or config readback failed.");
+  return "ADS1x15?";
+}
+
 const char *identifyDevice(uint8_t address7bit) {
   for (const DeviceId &device : deviceIds) {
     if (address7bit < device.firstAddress7bit || address7bit > device.lastAddress7bit ||
@@ -354,7 +434,7 @@ const char *identifyDevice(uint8_t address7bit) {
     }
     return device.label;
   }
-  return "UNKNOWN";
+  return identifyAdsConverter(address7bit);
 }
 
 void runTest() {
