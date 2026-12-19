@@ -1,0 +1,383 @@
+#include <Arduino.h>
+#include <Wire.h>
+#include <U8g2lib.h>
+
+constexpr int sdaPin = 8;
+constexpr int sclPin = 9;
+constexpr int oledSdaPin = 5;
+constexpr int oledSclPin = 6;
+constexpr int scannerPullupPin = 10;  // Matches this board's working scanner.
+constexpr uint32_t i2cClock_Hz = 100000;
+constexpr uint16_t i2cTimeout_ms = 50;
+constexpr uint32_t buttonDebounce_ms = 30;
+constexpr uint32_t scanAddressDisplay_ms = 2000;
+constexpr uint8_t firstScanAddress7bit = 0x08;
+constexpr uint8_t lastScanAddress7bit = 0x77;
+constexpr uint8_t oledAddress7bit = 0x3C;
+
+// TI INA228 datasheet sections 7.5.1.1 and 7.6.1.19–20.
+constexpr uint8_t manufacturerRegister = 0x3E;
+constexpr uint8_t deviceRegister = 0x3F;
+constexpr uint16_t tiManufacturerId = 0x5449;
+constexpr uint16_t ina228DieId = 0x228;
+
+// TI INA228 datasheet sections 7.3.4.1 and 7.6.1.
+constexpr uint8_t configRegister = 0x00;
+constexpr uint8_t adcConfigRegister = 0x01;
+constexpr uint8_t dieTempRegister = 0x06;
+constexpr uint8_t energyRegister = 0x09;
+constexpr uint8_t chargeRegister = 0x0A;
+constexpr uint8_t diagAlertRegister = 0x0B;
+constexpr size_t accumulatorSize_bytes = 5;
+constexpr uint16_t adcModeMask = 0xF000;
+constexpr uint16_t resetAccumulatorsMask = 1u << 14;
+constexpr uint16_t configSettingsMask = 0x3FF0;  // Excludes reset commands and reserved bits.
+constexpr uint16_t conversionReadyMask = 1u << 1;
+constexpr uint16_t trimMemoryOkMask = 1u;
+constexpr uint16_t temperatureShot = (4u << 12) | (7u << 3) | 2u;
+constexpr uint32_t nominalShotTime_us = 16u * 4120u;
+constexpr float dieTemperature_C_perCount = 0.0078125f;
+
+U8G2_SSD1306_72X40_ER_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, oledSclPin, oledSdaPin);
+bool oledReady = false;
+uint32_t testRun = 0;
+
+constexpr uint16_t registerWord(uint8_t msb, uint8_t lsb);
+constexpr bool idsMatch(uint16_t manufacturer, uint16_t device);
+
+constexpr uint16_t registerWord(uint8_t msb, uint8_t lsb) {
+  return (static_cast<uint16_t>(msb) << 8) | lsb;
+}
+
+constexpr bool idsMatch(uint16_t manufacturer, uint16_t device) {
+  return manufacturer == tiManufacturerId && (device >> 4) == ina228DieId;
+}
+
+static_assert(idsMatch(registerWord(0x54, 0x49), registerWord(0x22, 0x81)), "INA228 ID");
+static_assert(idsMatch(0x5449, 0x228F), "Revision is independent of die ID");
+static_assert(!idsMatch(0x5449, 0x2291) && !idsMatch(0x4954, 0x2281), "Reject mismatches");
+
+uint8_t probeAddress(uint8_t address7bit) {
+  Wire.beginTransmission(address7bit);
+  return Wire.endTransmission();
+}
+
+bool readRegisterBytes(uint8_t address7bit, uint8_t reg, uint8_t *bytes, size_t count) {
+  Wire.beginTransmission(address7bit);
+  if (Wire.write(reg) != 1) {
+    Wire.endTransmission();
+    return false;
+  }
+  // Only the register pointer is sent. The read uses a repeated START.
+  if (Wire.endTransmission(false) != 0 ||
+      Wire.requestFrom(address7bit, count, true) != count) {
+    return false;
+  }
+  for (size_t index = 0; index < count; ++index) {
+    const int byte = Wire.read();
+    if (byte < 0) {
+      return false;
+    }
+    bytes[index] = static_cast<uint8_t>(byte);
+  }
+  return true;
+}
+
+bool readRegister16(uint8_t address7bit, uint8_t reg, uint16_t &value) {
+  uint8_t bytes[2];
+  if (!readRegisterBytes(address7bit, reg, bytes, sizeof(bytes))) {
+    return false;
+  }
+  value = registerWord(bytes[0], bytes[1]);
+  return true;
+}
+
+bool writeRegister16(uint8_t address7bit, uint8_t reg, uint16_t value) {
+  const uint8_t bytes[] = {reg, static_cast<uint8_t>(value >> 8), static_cast<uint8_t>(value)};
+  Wire.beginTransmission(address7bit);
+  const size_t queued = Wire.write(bytes, sizeof(bytes));
+  const uint8_t status = Wire.endTransmission();
+  return queued == sizeof(bytes) && status == 0;
+}
+
+bool readAccumulatorZero(uint8_t address7bit, uint8_t reg, bool &isZero) {
+  uint8_t bytes[accumulatorSize_bytes];
+  if (!readRegisterBytes(address7bit, reg, bytes, sizeof(bytes))) {
+    return false;
+  }
+  isZero = true;
+  for (const uint8_t byte : bytes) {
+    isZero = isZero && byte == 0;
+  }
+  return true;
+}
+
+const char *clearAccumulators(uint8_t address7bit, uint16_t config, bool &energyWasZero, bool &chargeWasZero) {
+  if (!readAccumulatorZero(address7bit, energyRegister, energyWasZero) ||
+      !readAccumulatorZero(address7bit, chargeRegister, chargeWasZero)) {
+    return "Could not read five bytes from each accumulator before clear";
+  }
+  if (!writeRegister16(address7bit, configRegister, config | resetAccumulatorsMask)) {
+    return "Accumulator clear command failed";
+  }
+  bool energyIsZero = false;
+  bool chargeIsZero = false;
+  if (!readAccumulatorZero(address7bit, energyRegister, energyIsZero) ||
+      !readAccumulatorZero(address7bit, chargeRegister, chargeIsZero)) {
+    return "Could not read five bytes from each accumulator after clear";
+  }
+  if (!energyIsZero || !chargeIsZero) {
+    return "Accumulator remained nonzero after clear";
+  }
+  return nullptr;
+}
+
+const char *checkAccumulators(uint8_t address7bit, bool &energyWasZero, bool &chargeWasZero) {
+  uint16_t config = 0;
+  uint16_t originalAdcConfig = 0;
+  if (!readRegister16(address7bit, configRegister, config) ||
+      !readRegister16(address7bit, adcConfigRegister, originalAdcConfig)) {
+    return "Could not read original settings for accumulator test";
+  }
+  config &= configSettingsMask;
+  const uint16_t shutdownConfig = originalAdcConfig & ~adcModeMask;
+  uint16_t readback = 0;
+  const char *failure = "Could not verify ADC shutdown";
+  if (writeRegister16(address7bit, adcConfigRegister, shutdownConfig) &&
+      readRegister16(address7bit, adcConfigRegister, readback) && readback == shutdownConfig) {
+    failure = clearAccumulators(address7bit, config, energyWasZero, chargeWasZero);
+  }
+
+  const bool configRestored = writeRegister16(address7bit, configRegister, config) &&
+      readRegister16(address7bit, configRegister, readback) && readback == config;
+  const bool adcRestored = writeRegister16(address7bit, adcConfigRegister, originalAdcConfig) &&
+      readRegister16(address7bit, adcConfigRegister, readback) && readback == originalAdcConfig;
+  if (!configRestored || !adcRestored) {
+    return "Settings restore unverified. Stop and power-cycle breakout";
+  }
+  return failure;
+}
+
+const char *runTemperatureShot(uint8_t address7bit, uint16_t config, float &dieTemperature_C) {
+  if (!writeRegister16(address7bit, adcConfigRegister, temperatureShot)) {
+    return "ADC config write failed";
+  }
+  const uint32_t started_us = micros();
+  uint16_t adcConfig = 0;
+  if (!readRegister16(address7bit, adcConfigRegister, adcConfig) || adcConfig != temperatureShot) {
+    return "ADC config readback failed";
+  }
+
+  const uint32_t conversionDelay_us = ((config >> 6) & 0xFFu) * 2000u;
+  const uint32_t timeout_us = conversionDelay_us + nominalShotTime_us + 150000u;
+  bool sawBusy = false;
+  do {
+    uint16_t diagnostics = 0;
+    if (!readRegister16(address7bit, diagAlertRegister, diagnostics)) {
+      return "DIAG_ALRT read failed";
+    }
+    if ((diagnostics & trimMemoryOkMask) == 0) {
+      return "Trim memory check failed";
+    }
+    if ((diagnostics & conversionReadyMask) != 0) {
+      if (!sawBusy) {
+        return "ADC busy state not observed";
+      }
+      uint16_t rawTemperature = 0;
+      if (!readRegister16(address7bit, dieTempRegister, rawTemperature)) {
+        return "DIETEMP read failed";
+      }
+      const int32_t temperatureCounts = rawTemperature < 0x8000
+          ? rawTemperature : static_cast<int32_t>(rawTemperature) - 65536;
+      dieTemperature_C = temperatureCounts * dieTemperature_C_perCount;
+      return nullptr;
+    }
+    sawBusy = true;
+    delay(2);
+  } while (static_cast<uint32_t>(micros() - started_us) < timeout_us);
+  return "ADC conversion timed out";
+}
+
+const char *checkAdc(uint8_t address7bit, float &dieTemperature_C) {
+  uint16_t config = 0;
+  uint16_t originalAdcConfig = 0;
+  if (!readRegister16(address7bit, configRegister, config) ||
+      !readRegister16(address7bit, adcConfigRegister, originalAdcConfig)) {
+    return "Could not read original ADC settings";
+  }
+
+  const char *failure = runTemperatureShot(address7bit, config, dieTemperature_C);
+  uint16_t restoredAdcConfig = 0;
+  if (!writeRegister16(address7bit, adcConfigRegister, originalAdcConfig) ||
+      !readRegister16(address7bit, adcConfigRegister, restoredAdcConfig) ||
+      restoredAdcConfig != originalAdcConfig) {
+    return "ADC settings restore unverified. Stop and power-cycle breakout";
+  }
+  return failure;
+}
+
+void showDisplay(const char *label, bool deviceName) {
+  // The ESP32-C3 shares its hardware I2C controller between the two buses.
+  Wire.end();
+  if (!oledReady) {
+    // U8g2 takes the address shifted left by one, unlike Wire.
+    oled.setI2CAddress(oledAddress7bit << 1);
+    oled.setBusClock(i2cClock_Hz);
+    oled.begin();
+    oled.setContrast(30);
+    oledReady = true;
+  } else if (!Wire.begin(oledSdaPin, oledSclPin, i2cClock_Hz)) {
+    Serial.println("OLED bus initialization failed on GPIO5/GPIO6.");
+    oledReady = false;
+    return;
+  }
+  const uint8_t oledProbe = probeAddress(oledAddress7bit);
+  Serial.printf("OLED 0x%02X on GPIO5/GPIO6, Wire status %u.\n",
+                unsigned(oledAddress7bit), unsigned(oledProbe));
+  oled.clearBuffer();
+  const uint8_t *const fonts[] = {
+    u8g2_font_logisoso32_tf, u8g2_font_logisoso20_tf, u8g2_font_logisoso16_tf,
+    u8g2_font_9x15B_tf
+  };
+  const int width = oled.getDisplayWidth();
+  for (size_t index = deviceName ? 1 : 0; index < sizeof(fonts) / sizeof(fonts[0]); ++index) {
+    oled.setFont(fonts[index]);
+    if (oled.getStrWidth(label) <= width) {
+      break;
+    }
+  }
+  oled.setFontPosBaseline();
+  const int x = (width - oled.getStrWidth(label)) / 2;
+  const int baseline = (oled.getDisplayHeight() + oled.getAscent() + oled.getDescent()) / 2;
+  oled.drawStr(x, baseline, label);
+  oled.sendBuffer();
+  Wire.end();
+}
+
+bool beginExternalBus() {
+  if (!Wire.begin(sdaPin, sclPin, i2cClock_Hz)) {
+    Serial.println("External I2C setup failed on GPIO8/GPIO9.");
+    return false;
+  }
+  Wire.setTimeOut(i2cTimeout_ms);
+  return true;
+}
+
+bool identifyIna228(uint8_t address7bit) {
+  // TI INA228 Table 7-2 lists the supported addresses.
+  if (address7bit < 0x40 || address7bit > 0x4F) {
+    return false;
+  }
+
+  uint16_t manufacturer = 0;
+  uint16_t device = 0;
+  if (!readRegister16(address7bit, manufacturerRegister, manufacturer) ||
+      !readRegister16(address7bit, deviceRegister, device)) {
+    Serial.printf("0x%02X: INA228 ID register read failed.\n", unsigned(address7bit));
+    return false;
+  }
+  const bool match = idsMatch(manufacturer, device);
+  Serial.printf("0x%02X: ID %s %04X/%04X.\n", unsigned(address7bit),
+                match ? "OK" : "mismatch", unsigned(manufacturer), unsigned(device));
+  if (!match) {
+    return false;
+  }
+
+  bool energyWasZero = false;
+  bool chargeWasZero = false;
+  const char *counterFailure = checkAccumulators(address7bit, energyWasZero, chargeWasZero);
+  if (counterFailure != nullptr) {
+    Serial.printf("Accumulator check failed: %s.\n", counterFailure);
+    return false;
+  }
+  Serial.printf("ENERGY %s, CHARGE %s.\n", energyWasZero ? "already zero" : "cleared",
+                chargeWasZero ? "already zero" : "cleared");
+
+  float dieTemperature_C = 0;
+  const char *adcFailure = checkAdc(address7bit, dieTemperature_C);
+  if (adcFailure != nullptr) {
+    Serial.printf("ADC check failed: %s.\n", adcFailure);
+    return false;
+  }
+  Serial.printf("ADC OK %.2f C. Origin unverified.\n", dieTemperature_C);
+  return true;
+}
+
+const char *identifyDevice(uint8_t address7bit) {
+  if (identifyIna228(address7bit)) {
+    return "INA228";
+  }
+  return "UNKNOWN";
+}
+
+void runTest() {
+  ++testRun;
+  Serial.printf("Starting scan #%lu.\n", static_cast<unsigned long>(testRun));
+  showDisplay("SCAN", false);
+
+  uint8_t found[lastScanAddress7bit - firstScanAddress7bit + 1];
+  size_t foundCount = 0;
+  if (beginExternalBus()) {
+    for (uint8_t address = firstScanAddress7bit; address <= lastScanAddress7bit; ++address) {
+      if (probeAddress(address) == 0) {
+        found[foundCount++] = address;
+        Serial.printf("Found: 0x%02X\n", unsigned(address));
+      }
+    }
+  }
+
+  if (foundCount == 0) {
+    showDisplay("N/A", false);
+    delay(scanAddressDisplay_ms);
+  }
+  for (size_t index = 0; index < foundCount; ++index) {
+    char addressLabel[3];
+    snprintf(addressLabel, sizeof(addressLabel), "%02X", unsigned(found[index]));
+    showDisplay(addressLabel, false);
+    delay(scanAddressDisplay_ms);
+  }
+
+  const char *identification = "UNKNOWN";
+  if (foundCount != 0 && beginExternalBus()) {
+    for (size_t index = 0; index < foundCount; ++index) {
+      identification = identifyDevice(found[index]);
+      if (strcmp(identification, "UNKNOWN") != 0) {
+        break;
+      }
+    }
+  }
+  Serial.printf("Identification: %s.\n", identification);
+  showDisplay(identification, true);
+}
+
+void waitForBootButton(bool pressed) {
+  const int expectedLevel = pressed ? LOW : HIGH;
+  do {
+    while (digitalRead(sclPin) != expectedLevel) {
+      delay(5);
+    }
+    delay(buttonDebounce_ms);
+  } while (digitalRead(sclPin) != expectedLevel);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(scannerPullupPin, OUTPUT);
+  digitalWrite(scannerPullupPin, HIGH);
+  delay(1500);  // Give native USB serial time to reconnect after reset.
+  Serial.println("INA228 tester started.");
+  showDisplay("READY", false);
+  pinMode(sclPin, INPUT_PULLUP);
+  Serial.printf("BOOT/GPIO9 before first test: %s.\n", digitalRead(sclPin) == HIGH ? "HIGH" : "LOW");
+  waitForBootButton(false);
+  runTest();
+  pinMode(sclPin, INPUT_PULLUP);
+}
+
+void loop() {
+  // BOOT shares the sensor clock. Test only once the button has released it.
+  waitForBootButton(true);
+  waitForBootButton(false);
+  runTest();
+  pinMode(sclPin, INPUT_PULLUP);
+}
