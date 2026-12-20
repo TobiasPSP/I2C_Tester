@@ -425,22 +425,31 @@ void showDisplay(const char *label, bool deviceName, const char *purpose, const 
     const int purposeX = (width - oled.getStrWidth(purpose)) / 2;
     oled.drawStr(purposeX, verification != nullptr ? purposeBaseline : 39, purpose);
   }
-  if (verification != nullptr) {
-    const uint8_t *const resultFonts[] = {
-      u8g2_font_helvB12_tr, u8g2_font_9x15B_tf, u8g2_font_8x13B_tr, u8g2_font_6x10_tf
+  if (verification != nullptr && strcmp(verification, "GENUINE") == 0) {
+    // The pinned U8g2 library starts Logisoso at 16 px. This 10 px bitmap
+    // uses its Logisoso 16 glyphs scaled down to leave a gap below POWER.
+    constexpr int genuineWidth = 40;
+    constexpr int genuineHeight = 10;
+    static const uint8_t genuineBitmap[] = {
+    0xCE, 0x37, 0xCB, 0x26, 0xFB,
+    0xDB, 0x70, 0xCB, 0x66, 0x1B,
+    0xD1, 0x70, 0xCB, 0x66, 0x0B,
+    0xC1, 0x70, 0xCB, 0xE6, 0x0B,
+    0xC1, 0xF3, 0xCB, 0xE6, 0x7B,
+    0xDD, 0xF3, 0xCB, 0xE6, 0x7B,
+    0xD9, 0xB0, 0xCB, 0xA6, 0x0B,
+    0xD1, 0xB0, 0xCB, 0xA6, 0x0B,
+    0xDB, 0xB0, 0xDB, 0x26, 0x1B,
+    0xDE, 0x37, 0x73, 0x26, 0xFB,
     };
-    const uint8_t *bestFont = u8g2_font_6x10_tf;
-    int bestAscent = 0;
-    for (const uint8_t *font : resultFonts) {
-      oled.setFont(font);
-      const int ascent = oled.getAscent();
-      if (oled.getStrWidth(verification) <= width && ascent <= resultBaseline - purposeBaseline &&
-          ascent > bestAscent) {
-        bestFont = font;
-        bestAscent = ascent;
-      }
+    oled.drawXBM((width - genuineWidth) / 2, resultBaseline + 1 - genuineHeight,
+                 genuineWidth, genuineHeight, genuineBitmap);
+  } else if (verification != nullptr) {
+    oled.setFont(u8g2_font_9x15B_tf);
+    if (oled.getStrWidth(verification) > width ||
+        oled.getAscent() > resultBaseline - purposeBaseline) {
+      oled.setFont(u8g2_font_6x10_tf);
     }
-    oled.setFont(bestFont);
     oled.drawStr((width - oled.getStrWidth(verification)) / 2, resultBaseline, verification);
   }
   oled.sendBuffer();
