@@ -40,6 +40,41 @@ You do not need to build the sources yourself. Simply use the web based installe
 
 Both tools build [INA228Check/INA228Check.ino](INA228Check/INA228Check.ino).
 
+### PlatformIO
+
+Open the repository folder in VS Code with the PlatformIO IDE extension installed. Connect your board over USB and choose **Upload** in the PlatformIO toolbar to compile and upload the firmware. [PlatformIO IDE for VS Code](https://docs.piolabs.com/guides/ide/vscode)
+
+The repository includes this [platformio.ini](platformio.ini). The GitHub Pages installer uses the same configuration.
+
+```text
+[platformio]
+default_envs = c3
+; Share the sketch directory with Arduino IDE.
+src_dir = INA228Check
+
+[env:c3]
+platform = espressif32@6.12.0
+; Use the 4 MB ESP32-C3 profile. The sketch sets the SuperMini OLED and I2C pins.
+board = esp32-c3-devkitm-1
+framework = arduino
+board_build.flash_mode = dio
+upload_speed = 115200
+monitor_speed = 115200
+lib_deps = olikraus/U8g2@2.36.12
+; Route Arduino Serial through the ESP32-C3's native USB Serial/JTAG port.
+build_flags =
+    -D ARDUINO_USB_MODE=1
+    -D ARDUINO_USB_CDC_ON_BOOT=1
+```
+
+Alternatively, run these PlatformIO commands from a terminal in the repository folder.
+
+```sh
+pio run -t upload
+pio run
+pio device monitor
+```
+
 ### Arduino IDE
 
 1. Install Espressif's **esp32** package in Boards Manager and **U8g2** in Library Manager. The firmware was bench-tested with Arduino-ESP32 2.0.17 and U8g2 2.36.12.
@@ -47,17 +82,7 @@ Both tools build [INA228Check/INA228Check.ino](INA228Check/INA228Check.ino).
 3. Select **ESP32C3 Dev Module** and the board's USB port. Set **USB CDC On Boot** to **Enabled**, **Flash Mode** to **DIO**, and **Flash Size** to **4MB**.
 4. Upload the sketch. Open Serial Monitor at 115200 baud for detailed results.
 
-### PlatformIO
-
-Open the repository root in PlatformIO. The root [platformio.ini](platformio.ini) selects the `c3` environment by default, installs the pinned ESP32 platform and U8g2 library, and enables native USB CDC. From the repository root, run the command for the task you want.
-
-```sh
-pio run
-pio run -t upload
-pio device monitor
-```
-
-The GitHub Pages installer builds from the same PlatformIO environment. If either IDE cannot connect to the board, hold **BOOT**, press and release **RST**, then release **BOOT** and select the USB port again. [PlatformIO board profile](https://docs.platformio.org/en/latest/boards/espressif32/esp32-c3-devkitm-1.html) · [Espressif USB setup](https://docs.espressif.com/projects/arduino-esp32/en/latest/tutorials/cdc_dfu_flash.html)
+If either IDE cannot connect to the board, hold **BOOT**, press and release **RST**, then release **BOOT** and select the USB port again. [Espressif USB setup](https://docs.espressif.com/projects/arduino-esp32/en/latest/tutorials/cdc_dfu_flash.html)
 
 ## Use
 
