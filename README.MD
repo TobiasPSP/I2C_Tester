@@ -38,6 +38,8 @@ You do not need to build the sources yourself. Simply use the web based installe
 
 <a href="https://powershell.one/I2C_Tester/"><img src="images/install-firmware.png" alt="Install Firmware" width="300"></a>
 
+If you do want to build yourself, i.e. to adjust to other boards or add more devices:
+
 ### PlatformIO
 
 Open the repository folder in VS Code with the PlatformIO IDE extension installed. Connect your board over USB and choose **Upload** in the PlatformIO toolbar to compile and upload the firmware. [PlatformIO IDE for VS Code](https://docs.piolabs.com/guides/ide/vscode)
