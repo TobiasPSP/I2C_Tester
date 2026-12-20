@@ -185,11 +185,11 @@ Addresses are 7-bit. An acknowledgement establishes that an address is occupied.
 
 ## INA228 behavior checks
 
-The INA228 manufacturer and die IDs establish the identification match. The checks below run automatically for each matching address. The OLED shows the address and a short verification result. USB serial at 115200 baud reports the detailed behavioral assessment.
+The INA228 manufacturer and die IDs establish the identification match. The tester is designed for one module at a time and runs these checks automatically when it identifies an INA228. The OLED shows the address during scanning and a short verification result on the final screen. USB serial at 115200 baud reports the detailed behavioral assessment.
 
 | OLED result | Meaning |
 |---|---|
-| `VERIFIED` | All six timing cases matched and the verifier reported no documented mismatch, communication error, or restoration issue. Optional observations can still be inconclusive. |
+| `GENUINE` below `POWER` | All six timing cases matched and the verifier reported no documented mismatch, communication error, or restoration issue. The label represents functional evidence. Optional observations can still be inconclusive. |
 | `UNCLEAR` | The timing fingerprint could not be fully verified. |
 | `I2C ERR` | Communication failed during verification. |
 | `CFG ERR` | The saved configuration could not be verified after restoration. |
