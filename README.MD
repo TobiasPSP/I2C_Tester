@@ -1,6 +1,6 @@
 # I2C_Tester
 
-<a href="https://tobiaspsp.github.io/I2C_Tester/"><img src="images/install-firmware.png" alt="Install Firmware" width="300"></a>
+<a href="https://powershell.one/I2C_Tester/"><img src="images/install-firmware.png" alt="Install Firmware" width="300"></a>
 
 Open the installer in desktop Chrome or Edge and connect the tester with a USB data cable. The installer uses the firmware published from the default branch by the **Publish firmware installer** workflow. Source changes trigger it automatically. It can also be run manually from **Actions**.
 
