@@ -383,7 +383,7 @@ void checkIna228VoltageFormat(uint8_t address7bit, uint16_t config, Verification
   }
 }
 
-void showDisplay(const char *label, bool deviceName, const char *purpose) {
+void showDisplay(const char *label, bool deviceName, const char *purpose, const char *verification = nullptr) {
   // The ESP32-C3 shares its hardware I2C controller between the two buses.
   Wire.end();
   if (!oledReady) {
@@ -407,7 +407,8 @@ void showDisplay(const char *label, bool deviceName, const char *purpose) {
     u8g2_font_9x15B_tf
   };
   const int width = oled.getDisplayWidth();
-  for (size_t index = deviceName ? 1 : 0; index < sizeof(fonts) / sizeof(fonts[0]); ++index) {
+  const size_t firstFont = verification != nullptr ? 2 : (deviceName ? 1 : 0);
+  for (size_t index = firstFont; index < sizeof(fonts) / sizeof(fonts[0]); ++index) {
     oled.setFont(fonts[index]);
     if (oled.getStrWidth(label) <= width) {
       break;
@@ -416,11 +417,15 @@ void showDisplay(const char *label, bool deviceName, const char *purpose) {
   oled.setFontPosBaseline();
   const int x = (width - oled.getStrWidth(label)) / 2;
   const int baseline = (oled.getDisplayHeight() + oled.getAscent() + oled.getDescent()) / 2;
-  oled.drawStr(x, purpose == nullptr ? baseline : 21, label);
+  oled.drawStr(x, verification != nullptr ? 16 : (purpose == nullptr ? baseline : 21), label);
   if (purpose != nullptr) {
-    oled.setFont(u8g2_font_logisoso16_tf);
+    oled.setFont(verification != nullptr ? u8g2_font_6x10_tf : u8g2_font_logisoso16_tf);
     const int purposeX = (width - oled.getStrWidth(purpose)) / 2;
-    oled.drawStr(purposeX, 39, purpose);
+    oled.drawStr(purposeX, verification != nullptr ? 27 : 39, purpose);
+  }
+  if (verification != nullptr) {
+    oled.setFont(u8g2_font_6x10_tf);
+    oled.drawStr((width - oled.getStrWidth(verification)) / 2, 39, verification);
   }
   oled.sendBuffer();
   Wire.end();
@@ -435,7 +440,7 @@ bool beginExternalBus() {
   return true;
 }
 
-void checkIna228Behavior(uint8_t address7bit) {
+const char *checkIna228Behavior(uint8_t address7bit) {
   VerificationReport report;
   uint16_t config = 0;
   uint16_t originalAdc = 0;
@@ -443,7 +448,7 @@ void checkIna228Behavior(uint8_t address7bit) {
       !readRegister16(address7bit, adcConfigRegister, originalAdc)) {
     report.record(VerificationOutcome::CommunicationError, "INA228 settings snapshot", "no device settings written");
     Serial.println("INA228 assessment: ID match only; I2C communication error.");
-    return;
+    return "I2C ERR";
   }
   config &= configSettingsMask;
   const uint16_t shutdownAdc = originalAdc & ~adcModeMask;
@@ -507,16 +512,21 @@ void checkIna228Behavior(uint8_t address7bit) {
   }
   Serial.printf("INA228 timing fingerprint: %u/%u attempted cases matched (6 planned).\n",
                 timingMatches, timingCases);
-  if (report.failed) {
+  const char *status = "UNCLEAR";
+  if (report.failed && !report.incomplete && restored) {
+    status = "FAKE";
     Serial.println("INA228 assessment: ID match; documented behavior mismatch. Investigate on the bench.");
   } else if (report.incomplete || !restored) {
+    status = restored ? "I2C ERR" : "CFG ERR";
     Serial.println("INA228 assessment: ID match; verification incomplete due to I2C or restoration error.");
   } else if (timingMatches == 6) {
+    status = "VERIFIED";
     Serial.println("INA228 assessment: extended functional evidence; see individual optional results.");
   } else {
     Serial.println("INA228 assessment: ID match; extended timing fingerprint inconclusive.");
   }
   Serial.println("Manufacturer provenance is unverified.");
+  return status;
 }
 
 struct IdRegisterCheck {
@@ -533,7 +543,7 @@ struct DeviceId {
   uint8_t lastAddress7bit;
   IdRegisterCheck first;
   IdRegisterCheck second;
-  void (*checkBehavior)(uint8_t);
+  const char *(*checkBehavior)(uint8_t);
 };
 
 bool matchesIdRegister(uint8_t address7bit, const IdRegisterCheck &check);
@@ -655,10 +665,12 @@ const char *identifyAdsConverter(uint8_t address7bit) {
   return "ADS1x15?";
 }
 
-const char *identifyDevice(uint8_t address7bit, const char *&purpose) {
+const char *identifyDevice(uint8_t address7bit, const char *&purpose, const char *&verification,
+                           bool verifyOnly) {
   purpose = nullptr;
+  verification = nullptr;
   for (const DeviceId &device : deviceIds) {
-    if (address7bit < device.firstAddress7bit || address7bit > device.lastAddress7bit ||
+    if ((verifyOnly && device.checkBehavior == nullptr) || address7bit < device.firstAddress7bit || address7bit > device.lastAddress7bit ||
         !matchesIdRegister(address7bit, device.first) ||
         !matchesIdRegister(address7bit, device.second)) {
       continue;
@@ -667,10 +679,13 @@ const char *identifyDevice(uint8_t address7bit, const char *&purpose) {
     Serial.printf("0x%02X: %s identification registers match.\n",
                   unsigned(address7bit), device.label);
     if (device.checkBehavior != nullptr) {
-      device.checkBehavior(address7bit);  // Keep the ID match separate from serial verification results.
+      verification = device.checkBehavior(address7bit);
     }
     purpose = device.purpose;
     return device.label;
+  }
+  if (verifyOnly) {
+    return "UNKNOWN";
   }
   const char *ads = identifyAdsConverter(address7bit);
   if (strcmp(ads, "UNKNOWN") != 0) {
@@ -708,6 +723,7 @@ void runTest() {
 
   const char *identification = "UNKNOWN";
   const char *purpose = nullptr;
+  bool shownVerification = false;
   if (foundCount != 0 && beginExternalBus()) {
     for (size_t index = 0; index < foundCount; ++index) {
       const uint8_t address = found[index];
@@ -717,17 +733,41 @@ void runTest() {
                       unsigned(address), unsigned(status));
         continue;
       }
-      identification = identifyDevice(address, purpose);
-      if (strcmp(identification, "UNKNOWN") != 0) {
+      const char *candidatePurpose = nullptr;
+      const char *verification = nullptr;
+      const char *candidate = identifyDevice(address, candidatePurpose, verification,
+                                             strcmp(identification, "UNKNOWN") != 0);
+      if (strcmp(candidate, "UNKNOWN") == 0) {
+        continue;
+      }
+      if (verification == nullptr) {
+        identification = candidate;
+        purpose = candidatePurpose;
+        continue;
+      }
+
+      if (shownVerification) {
+        delay(scanAddressDisplay_ms);
+      }
+      const bool failed = strcmp(verification, "FAKE") == 0;
+      char detail[16];
+      snprintf(detail, sizeof(detail), "%02X %s", unsigned(address), failed ? "MISMATCH" : verification);
+      Serial.printf("Identification: %s.\nPurpose: %s.\n", candidate, candidatePurpose);
+      showDisplay(candidate, true, failed ? "FAKE" : candidatePurpose, detail);
+      shownVerification = true;
+      identification = candidate;
+      if (index + 1 < foundCount && !beginExternalBus()) {
         break;
       }
     }
   }
-  Serial.printf("Identification: %s.\n", identification);
-  if (purpose != nullptr) {
-    Serial.printf("Purpose: %s.\n", purpose);
+  if (!shownVerification) {
+    Serial.printf("Identification: %s.\n", identification);
+    if (purpose != nullptr) {
+      Serial.printf("Purpose: %s.\n", purpose);
+    }
+    showDisplay(identification, true, purpose);
   }
-  showDisplay(identification, true, purpose);
 }
 
 void waitForBootButton(bool pressed) {
