@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I2C Tester Firmware Installer</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+:root { color-scheme: dark; font: 16px/1.55 system-ui, sans-serif; background: #101419; color: #eef6fa; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 1rem; box-sizing: border-box; }
+main { width: min(100%, 36rem); box-sizing: border-box; padding: 2rem; background: #19212a; border: 1px solid #354450; border-radius: 20px; }
+h1 { margin: 0; line-height: 1.15; }
+p { color: #b1c2cf; }
+a { color: #77dcc7; }
+button { padding: 0; border: 0; border-radius: 10px; background: transparent; cursor: pointer; }
+button:focus-visible { outline: 3px solid #eef6fa; outline-offset: 4px; }
+button img { display: block; width: min(300px, 100%); height: auto; }
+</style>
+<main>
+<h1>I2C Tester Firmware Installer</h1>
+<p>For the ESP32-C3 SuperMini with a 72×40 SSD1306 OLED on GPIO5 and GPIO6. Installation replaces the firmware on the selected board.</p>
+<p>Connect the tester with a USB data cable and close any serial monitor.</p>
+<esp-web-install-button manifest="./manifest.json">
+  <button slot="activate"><img src="./install-firmware.png" alt="Install Firmware" width="300"></button>
+  <span slot="unsupported">Open this page in desktop Chrome or Edge.</span>
+</esp-web-install-button>
+<p>If the port is missing or the installer cannot connect, hold BOOT, tap RESET if your board has it, then release BOOT. If your board has no RESET button, reconnect USB while holding BOOT, then release it and select the new serial port.</p>
+<p>After installation, reset or reconnect the board with BOOT released.</p>
+<p><a href="https://github.com/TobiasPSP/I2C_Tester">Source and wiring guide</a></p>
+</main>
+<script>
+document.querySelector("esp-web-install-button").setAttribute("manifest", "./manifest.json?v=" + Date.now());
+</script>
+</html>

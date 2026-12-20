@@ -1,0 +1,10 @@
+{
+  "name": "I2C Tester",
+  "chip_family": "ESP32-C3",
+  "board_mcu": "esp32c3",
+  "image_chip_id": 5,
+  "bootloader_offset": "0x0",
+  "partition_offset": "0x8000",
+  "ota_data_offset": "0xE000",
+  "application_offset": "0x10000"
+}
