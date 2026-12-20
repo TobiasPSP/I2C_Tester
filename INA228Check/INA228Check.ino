@@ -34,13 +34,39 @@ constexpr uint16_t resetAccumulatorsMask = 1u << 14;
 constexpr uint16_t configSettingsMask = 0x3FF0;  // Excludes reset commands and reserved bits.
 constexpr uint16_t conversionReadyMask = 1u << 1;
 constexpr uint16_t trimMemoryOkMask = 1u;
-constexpr uint16_t temperatureShot = (4u << 12) | (7u << 3) | 2u;
-constexpr uint32_t nominalShotTime_us = 16u * 4120u;
+constexpr uint16_t alertLatchMask = 1u << 15;
+constexpr uint16_t conversionDelayMask = 0x3FC0;
+constexpr uint16_t shuntRangeMask = 0x0010;
+constexpr uint16_t shuntCalibrationMask = 0x7FFF;
+constexpr uint8_t shuntCalibrationRegister = 0x02;
+constexpr uint8_t shuntVoltageRegister = 0x04;
+constexpr uint8_t busVoltageRegister = 0x05;
+constexpr uint8_t accumulatorRegisters[] = {energyRegister, chargeRegister};
+constexpr const char *accumulatorNames[] = {"ENERGY", "CHARGE"};
+constexpr uint16_t conversionTimes_us[] = {50, 84, 150, 280, 540, 1052, 2074, 4120};
+constexpr uint16_t conversionAverages[] = {1, 4, 16, 64, 128, 256, 512, 1024};
+constexpr uint32_t conversionDelayStep_us = 2000;
+constexpr uint32_t shotPollPause_ms = 1;
+constexpr uint32_t accumulationWindow_ms = 60;
 constexpr float dieTemperature_C_perCount = 0.0078125f;
 
 U8G2_SSD1306_72X40_ER_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, oledSclPin, oledSdaPin);
 bool oledReady = false;
 uint32_t testRun = 0;
+
+enum class VerificationOutcome { Pass, Fail, Inconclusive, Skipped, CommunicationError };
+
+struct VerificationReport {
+  bool failed = false;
+  bool incomplete = false;
+
+  void record(VerificationOutcome outcome, const char *test, const char *detail) {
+    const char *labels[] = {"PASS", "FAIL", "INCONCLUSIVE", "SKIPPED", "COMM ERROR"};
+    Serial.printf("%s %s: %s.\n", labels[static_cast<unsigned>(outcome)], test, detail);
+    failed |= outcome == VerificationOutcome::Fail;
+    incomplete |= outcome == VerificationOutcome::CommunicationError;
+  }
+};
 
 constexpr uint16_t registerWord(uint8_t msb, uint8_t lsb);
 constexpr bool idsMatch(uint16_t manufacturer, uint16_t device);
@@ -100,120 +126,261 @@ bool writeRegister16(uint8_t address7bit, uint8_t reg, uint16_t value) {
   return queued == sizeof(bytes) && status == 0;
 }
 
-bool readAccumulatorZero(uint8_t address7bit, uint8_t reg, bool &isZero) {
+VerificationOutcome writeVerifiedRegister(uint8_t address7bit, uint8_t reg, uint16_t value,
+                                          uint16_t mask, VerificationReport &report,
+                                          const char *test) {
+  uint16_t actual = 0;
+  if (!writeRegister16(address7bit, reg, value) || !readRegister16(address7bit, reg, actual)) {
+    report.record(VerificationOutcome::CommunicationError, test, "I2C write or readback failed");
+    return VerificationOutcome::CommunicationError;
+  }
+  Serial.printf("%s: expected 0x%04X, read 0x%04X (mask 0x%04X).\n",
+                test, unsigned(value), unsigned(actual), unsigned(mask));
+  const auto outcome = (actual & mask) == (value & mask)
+      ? VerificationOutcome::Pass : VerificationOutcome::Fail;
+  report.record(outcome, test, "configuration readback");
+  return outcome;
+}
+
+bool readIna228Raw(uint8_t address7bit, uint8_t reg, size_t count_bytes, uint64_t &raw) {
   uint8_t bytes[accumulatorSize_bytes];
-  if (!readRegisterBytes(address7bit, reg, bytes, sizeof(bytes))) {
+  if (!readRegisterBytes(address7bit, reg, bytes, count_bytes)) {
     return false;
   }
-  isZero = true;
-  for (const uint8_t byte : bytes) {
-    isZero = isZero && byte == 0;
+  raw = 0;
+  for (size_t index = 0; index < count_bytes; ++index) {
+    raw = (raw << 8) | bytes[index];
   }
   return true;
 }
 
-const char *clearAccumulators(uint8_t address7bit, uint16_t config, bool &energyWasZero, bool &chargeWasZero) {
-  if (!readAccumulatorZero(address7bit, energyRegister, energyWasZero) ||
-      !readAccumulatorZero(address7bit, chargeRegister, chargeWasZero)) {
-    return "Could not read five bytes from each accumulator before clear";
+bool readAccumulatorPair(uint8_t address7bit, uint64_t (&raw)[2], VerificationReport &report) {
+  bool ok = true;
+  for (size_t index = 0; index < 2; ++index) {
+    const bool received = readIna228Raw(address7bit, accumulatorRegisters[index],
+                                      accumulatorSize_bytes, raw[index]);
+    report.record(received ? VerificationOutcome::Pass : VerificationOutcome::CommunicationError,
+                  accumulatorNames[index], "five-byte register read");
+    ok &= received;
+  }
+  return ok;
+}
+
+constexpr uint16_t ina228AdcConfig(uint16_t mode, uint16_t timeIndex, uint16_t averageIndex) {
+  return (mode << 12) | (timeIndex << 9) | (timeIndex << 6) | (timeIndex << 3) | averageIndex;
+}
+
+void checkIna228Accumulators(uint8_t address7bit, uint16_t config, uint16_t shutdownAdc,
+                             VerificationReport &report, bool &adcStopped) {
+  uint64_t first[2] = {};
+  uint64_t later[2] = {};
+  uint64_t before[2] = {};
+  uint64_t after[2] = {};
+  uint16_t calibration = 0;
+  if (!readRegister16(address7bit, shuntCalibrationRegister, calibration)) {
+    report.record(VerificationOutcome::CommunicationError, "accumulator activity", "SHUNT_CAL read failed");
+  } else if ((calibration & shuntCalibrationMask) == 0) {
+    report.record(VerificationOutcome::Skipped, "accumulator activity", "existing SHUNT_CAL is zero");
+  } else {
+    // All channels continuous, 1052 us each, one sample. Keep the module's calibration and range.
+    adcStopped = false;
+    if (writeVerifiedRegister(address7bit, adcConfigRegister, ina228AdcConfig(15, 5, 0), 0xFFFF,
+                              report, "continuous ADC") == VerificationOutcome::Pass) {
+      delay(10);
+      const bool firstRead = readAccumulatorPair(address7bit, first, report);
+      delay(accumulationWindow_ms);
+      const bool laterRead = readAccumulatorPair(address7bit, later, report);
+      if (firstRead && laterRead) {
+        for (size_t index = 0; index < 2; ++index) {
+          const char *name = accumulatorNames[index];
+          Serial.printf("%s continuous raw: 0x%010llX -> 0x%010llX in about %lu ms.\n", name,
+                        static_cast<unsigned long long>(first[index]), static_cast<unsigned long long>(later[index]),
+                        static_cast<unsigned long>(accumulationWindow_ms));
+          const bool changed = first[index] != later[index];
+          report.record(changed ? VerificationOutcome::Pass : VerificationOutcome::Inconclusive,
+                        name, changed ? "autonomous accumulation observed" : "no change without stimulus");
+        }
+      }
+    }
+  }
+
+  adcStopped = writeVerifiedRegister(address7bit, adcConfigRegister, shutdownAdc, 0xFFFF,
+                                     report, "ADC shutdown") == VerificationOutcome::Pass;
+  if (!adcStopped || !readAccumulatorPair(address7bit, before, report)) {
+    report.record(VerificationOutcome::Skipped, "accumulator clear", "shutdown or baseline read unavailable");
+    return;
   }
   if (!writeRegister16(address7bit, configRegister, config | resetAccumulatorsMask)) {
-    return "Accumulator clear command failed";
+    report.record(VerificationOutcome::CommunicationError, "accumulator clear", "RSTACC write failed");
+    return;
   }
-  bool energyIsZero = false;
-  bool chargeIsZero = false;
-  if (!readAccumulatorZero(address7bit, energyRegister, energyIsZero) ||
-      !readAccumulatorZero(address7bit, chargeRegister, chargeIsZero)) {
-    return "Could not read five bytes from each accumulator after clear";
+  if (!readAccumulatorPair(address7bit, after, report)) {
+    return;
   }
-  if (!energyIsZero || !chargeIsZero) {
-    return "Accumulator remained nonzero after clear";
+  for (size_t index = 0; index < 2; ++index) {
+    const char *name = accumulatorNames[index];
+    Serial.printf("%s stopped raw before/after RSTACC: 0x%010llX -> 0x%010llX; expected zero.\n", name,
+                  static_cast<unsigned long long>(before[index]), static_cast<unsigned long long>(after[index]));
+    if (after[index] != 0) {
+      report.record(VerificationOutcome::Fail, name, "nonzero after clear with ADC stopped");
+    } else if (before[index] == 0) {
+      report.record(VerificationOutcome::Inconclusive, name, "clear write acknowledged, counter already zero");
+    } else {
+      report.record(VerificationOutcome::Pass, name, "nonzero-to-zero reset observed");
+    }
   }
-  return nullptr;
 }
 
-const char *checkAccumulators(uint8_t address7bit, bool &energyWasZero, bool &chargeWasZero) {
-  uint16_t config = 0;
-  uint16_t originalAdcConfig = 0;
-  if (!readRegister16(address7bit, configRegister, config) ||
-      !readRegister16(address7bit, adcConfigRegister, originalAdcConfig)) {
-    return "Could not read original settings for accumulator test";
-  }
-  config &= configSettingsMask;
-  const uint16_t shutdownConfig = originalAdcConfig & ~adcModeMask;
-  uint16_t readback = 0;
-  const char *failure = "Could not verify ADC shutdown";
-  if (writeRegister16(address7bit, adcConfigRegister, shutdownConfig) &&
-      readRegister16(address7bit, adcConfigRegister, readback) && readback == shutdownConfig) {
-    failure = clearAccumulators(address7bit, config, energyWasZero, chargeWasZero);
-  }
-
-  const bool configRestored = writeRegister16(address7bit, configRegister, config) &&
-      readRegister16(address7bit, configRegister, readback) && readback == config;
-  const bool adcRestored = writeRegister16(address7bit, adcConfigRegister, originalAdcConfig) &&
-      readRegister16(address7bit, adcConfigRegister, readback) && readback == originalAdcConfig;
-  if (!configRestored || !adcRestored) {
-    return "Settings restore unverified. Stop and power-cycle breakout";
-  }
-  return failure;
-}
-
-const char *runTemperatureShot(uint8_t address7bit, uint16_t config, float &dieTemperature_C) {
-  if (!writeRegister16(address7bit, adcConfigRegister, temperatureShot)) {
-    return "ADC config write failed";
-  }
+bool runIna228Shot(uint8_t address7bit, uint16_t mode, uint16_t timeIndex, uint16_t averageIndex,
+                   uint32_t initialDelay_us, const char *name, VerificationReport &report,
+                   bool &timingMatched) {
+  timingMatched = false;
+  const uint16_t adc = ina228AdcConfig(mode, timeIndex, averageIndex);
+  const unsigned channels = ((mode & 1u) != 0) + ((mode & 2u) != 0) + ((mode & 4u) != 0);
+  const uint32_t expected_us = initialDelay_us +
+      uint32_t(conversionTimes_us[timeIndex]) * conversionAverages[averageIndex] * channels;
   const uint32_t started_us = micros();
-  uint16_t adcConfig = 0;
-  if (!readRegister16(address7bit, adcConfigRegister, adcConfig) || adcConfig != temperatureShot) {
-    return "ADC config readback failed";
+  if (!writeRegister16(address7bit, adcConfigRegister, adc)) {
+    report.record(VerificationOutcome::CommunicationError, name, "trigger write failed");
+    return false;
+  }
+  const uint32_t writeEnd_us = micros() - started_us;
+  uint16_t actual = 0;
+  if (!readRegister16(address7bit, adcConfigRegister, actual)) {
+    report.record(VerificationOutcome::CommunicationError, name, "ADC_CONFIG read failed");
+    return false;
+  }
+  if (actual != adc) {
+    Serial.printf("%s ADC_CONFIG expected 0x%04X, read 0x%04X.\n", name, unsigned(adc), unsigned(actual));
+    report.record(VerificationOutcome::Fail, name, "ADC_CONFIG readback mismatch");
+    return false;
   }
 
-  const uint32_t conversionDelay_us = ((config >> 6) & 0xFFu) * 2000u;
-  const uint32_t timeout_us = conversionDelay_us + nominalShotTime_us + 150000u;
+  uint32_t lastBusyStart_us = 0;
   bool sawBusy = false;
-  do {
+  const uint32_t timeout_us = expected_us + 50000;
+  while (uint32_t(micros() - started_us) < timeout_us) {
     uint16_t diagnostics = 0;
+    const uint32_t pollStart_us = micros() - started_us;
     if (!readRegister16(address7bit, diagAlertRegister, diagnostics)) {
-      return "DIAG_ALRT read failed";
+      report.record(VerificationOutcome::CommunicationError, name, "DIAG_ALRT read failed");
+      return false;
     }
-    if ((diagnostics & trimMemoryOkMask) == 0) {
-      return "Trim memory check failed";
+    const uint32_t pollEnd_us = micros() - started_us;
+    if (!(diagnostics & trimMemoryOkMask)) {
+      report.record(VerificationOutcome::Fail, name, "MEMSTAT reports a trim checksum error");
+      return false;
     }
-    if ((diagnostics & conversionReadyMask) != 0) {
-      if (!sawBusy) {
-        return "ADC busy state not observed";
+    if (diagnostics & conversionReadyMask) {
+      const uint32_t lower_us = sawBusy && lastBusyStart_us > writeEnd_us ? lastBusyStart_us - writeEnd_us : 0;
+      const uint32_t upper_us = pollEnd_us;
+      // TI specifies +/-1% oscillator tolerance over temperature. Extra allowance covers wake-up
+      // and timing-model uncertainty; the transaction bracket includes I2C and scheduling.
+      const uint32_t allowance_us = expected_us / 50 + 1000;
+      const bool resolvesTiming = sawBusy && upper_us - lower_us <= expected_us / 2;
+      timingMatched = resolvesTiming && lower_us <= expected_us + allowance_us &&
+          upper_us + allowance_us >= expected_us;
+      Serial.printf("%s: %u channel(s), %u averages, delay %lu us, nominal %lu us, "
+                    "completion bracket %lu..%lu us.\n", name, channels,
+                    unsigned(conversionAverages[averageIndex]), static_cast<unsigned long>(initialDelay_us),
+                    static_cast<unsigned long>(expected_us), static_cast<unsigned long>(lower_us),
+                    static_cast<unsigned long>(upper_us));
+      report.record(sawBusy ? VerificationOutcome::Pass : VerificationOutcome::Inconclusive,
+                    name, sawBusy ? "busy-to-ready observed; MEMSTAT normal" : "ready observed without a busy sample");
+      report.record(timingMatched ? VerificationOutcome::Pass : VerificationOutcome::Inconclusive,
+                    name, timingMatched ? "timing matches nominal window" :
+                    (resolvesTiming ? "timing outside nominal window; bench confirmation needed" :
+                                      "polling bracket too wide to verify timing"));
+      // Table 7-16 explicitly guarantees read-to-clear with ALATCH enabled.
+      if (diagnostics & alertLatchMask) {
+        uint16_t afterRead = 0;
+        if (!readRegister16(address7bit, diagAlertRegister, afterRead)) {
+          report.record(VerificationOutcome::CommunicationError, name, "CNVRF clear readback failed");
+        } else {
+          report.record(afterRead & conversionReadyMask ? VerificationOutcome::Fail : VerificationOutcome::Pass,
+                        name, "CNVRF should clear after a read with ALATCH enabled");
+        }
       }
-      uint16_t rawTemperature = 0;
-      if (!readRegister16(address7bit, dieTempRegister, rawTemperature)) {
-        return "DIETEMP read failed";
-      }
-      const int32_t temperatureCounts = rawTemperature < 0x8000
-          ? rawTemperature : static_cast<int32_t>(rawTemperature) - 65536;
-      dieTemperature_C = temperatureCounts * dieTemperature_C_perCount;
-      return nullptr;
+      return true;
     }
+    lastBusyStart_us = pollStart_us;
     sawBusy = true;
-    delay(2);
-  } while (static_cast<uint32_t>(micros() - started_us) < timeout_us);
-  return "ADC conversion timed out";
+    delay(shotPollPause_ms);
+  }
+  Serial.printf("%s: nominal %lu us, timeout %lu us.\n", name,
+                static_cast<unsigned long>(expected_us), static_cast<unsigned long>(timeout_us));
+  report.record(VerificationOutcome::Inconclusive, name, "conversion-ready not observed within polling deadline");
+  return false;
 }
 
-const char *checkAdc(uint8_t address7bit, float &dieTemperature_C) {
-  uint16_t config = 0;
-  uint16_t originalAdcConfig = 0;
-  if (!readRegister16(address7bit, configRegister, config) ||
-      !readRegister16(address7bit, adcConfigRegister, originalAdcConfig)) {
-    return "Could not read original ADC settings";
-  }
+constexpr int32_t signedIna228Counts(uint32_t raw, uint32_t signBit) {
+  return static_cast<int32_t>(raw) - (raw & signBit ? static_cast<int32_t>(signBit * 2) : 0);
+}
 
-  const char *failure = runTemperatureShot(address7bit, config, dieTemperature_C);
-  uint16_t restoredAdcConfig = 0;
-  if (!writeRegister16(address7bit, adcConfigRegister, originalAdcConfig) ||
-      !readRegister16(address7bit, adcConfigRegister, restoredAdcConfig) ||
-      restoredAdcConfig != originalAdcConfig) {
-    return "ADC settings restore unverified. Stop and power-cycle breakout";
+static_assert(signedIna228Counts(0xFFFF, 0x8000) == -1, "INA228 temperature sign");
+static_assert(signedIna228Counts(0x80000, 0x80000) == -524288, "INA228 shunt sign");
+
+bool readIna228Temperature(uint8_t address7bit, float &temperature_C, VerificationReport &report) {
+  uint16_t raw = 0;
+  if (!readRegister16(address7bit, dieTempRegister, raw)) {
+    report.record(VerificationOutcome::CommunicationError, "die temperature", "DIETEMP read failed");
+    return false;
   }
-  return failure;
+  temperature_C = signedIna228Counts(raw, 0x8000) * dieTemperature_C_perCount;
+  Serial.printf("DIETEMP 0x%04X = %.3f C.\n", unsigned(raw), temperature_C);
+  const bool inOperatingRange = temperature_C >= -40.0f && temperature_C <= 125.0f;
+  report.record(inOperatingRange ? VerificationOutcome::Pass : VerificationOutcome::Inconclusive,
+                "die temperature", inOperatingRange ? "within specified operating range" :
+                                                       "outside operating range; no reference temperature");
+  return true;
+}
+
+void checkIna228VoltageFormat(uint8_t address7bit, uint16_t config, VerificationReport &report) {
+  for (unsigned range = 0; range < 2; ++range) {
+    const uint16_t settings = (config & ~shuntRangeMask) | (range ? shuntRangeMask : 0);
+    if (writeVerifiedRegister(address7bit, configRegister, settings, configSettingsMask | 0x000F,
+                              report, "ADC range") != VerificationOutcome::Pass) {
+      return;
+    }
+    uint8_t firstLowBits[2] = {};
+    uint8_t changedLowBits[2] = {};
+    bool reservedZero[2] = {true, true};
+    const uint8_t registers[] = {shuntVoltageRegister, busVoltageRegister};
+    const char *names[] = {"VSHUNT", "VBUS"};
+    const unsigned averageIndex = range ? 1 : 0;
+    Serial.printf("Voltage samples: shunt range +/-%s mV, averages %u.\n",
+                  range ? "40.96" : "163.84", unsigned(conversionAverages[averageIndex]));
+    for (unsigned sample = 0; sample < 3; ++sample) {
+      bool timingMatched = false;
+      if (!runIna228Shot(address7bit, 3, 7, averageIndex, 0, "bus + shunt shot", report, timingMatched)) {
+        report.record(VerificationOutcome::Skipped, "voltage format", "fresh conversion unavailable");
+        return;
+      }
+      for (size_t index = 0; index < 2; ++index) {
+        uint64_t raw = 0;
+        if (!readIna228Raw(address7bit, registers[index], 3, raw)) {
+          report.record(VerificationOutcome::CommunicationError, names[index], "three-byte read failed");
+          return;
+        }
+        const uint32_t counts = raw >> 4;
+        const uint8_t lowBits = counts & 0x0F;
+        reservedZero[index] &= (raw & 0x0F) == 0;
+        if (sample == 0) {
+          firstLowBits[index] = lowBits;
+        }
+        changedLowBits[index] |= firstLowBits[index] ^ lowBits;
+        Serial.printf("%s raw 0x%06lX, %ld counts.\n", names[index], static_cast<unsigned long>(raw),
+                      static_cast<long>(signedIna228Counts(counts, 0x80000)));
+      }
+    }
+    for (size_t index = 0; index < 2; ++index) {
+      report.record(reservedZero[index] ? VerificationOutcome::Pass : VerificationOutcome::Fail,
+                    names[index], "reserved raw bits 3:0 must read zero");
+      report.record(changedLowBits[index] ? VerificationOutcome::Pass : VerificationOutcome::Inconclusive,
+                    names[index], changedLowBits[index] ? "low measurement bits varied; supporting format evidence" :
+                                                         "low measurement bits did not vary; resolution unverified");
+    }
+  }
 }
 
 void showDisplay(const char *label, bool deviceName, const char *purpose) {
@@ -268,25 +435,88 @@ bool beginExternalBus() {
   return true;
 }
 
-bool checkIna228Behavior(uint8_t address7bit) {
-  bool energyWasZero = false;
-  bool chargeWasZero = false;
-  const char *counterFailure = checkAccumulators(address7bit, energyWasZero, chargeWasZero);
-  if (counterFailure != nullptr) {
-    Serial.printf("Accumulator check failed: %s.\n", counterFailure);
-    return false;
+void checkIna228Behavior(uint8_t address7bit) {
+  VerificationReport report;
+  uint16_t config = 0;
+  uint16_t originalAdc = 0;
+  if (!readRegister16(address7bit, configRegister, config) ||
+      !readRegister16(address7bit, adcConfigRegister, originalAdc)) {
+    report.record(VerificationOutcome::CommunicationError, "INA228 settings snapshot", "no device settings written");
+    Serial.println("INA228 assessment: ID match only; I2C communication error.");
+    return;
   }
-  Serial.printf("ENERGY %s, CHARGE %s.\n", energyWasZero ? "already zero" : "cleared",
-                chargeWasZero ? "already zero" : "cleared");
+  config &= configSettingsMask;
+  const uint16_t shutdownAdc = originalAdc & ~adcModeMask;
+  bool adcStopped = false;
+  checkIna228Accumulators(address7bit, config, shutdownAdc, report, adcStopped);
 
-  float dieTemperature_C = 0;
-  const char *adcFailure = checkAdc(address7bit, dieTemperature_C);
-  if (adcFailure != nullptr) {
-    Serial.printf("ADC check failed: %s.\n", adcFailure);
-    return false;
+  unsigned timingMatches = 0;
+  unsigned timingCases = 0;
+  if (adcStopped) {
+    const uint16_t noDelay = config & ~conversionDelayMask;
+    for (unsigned delaySteps : {0u, 16u}) {
+      const uint16_t settings = noDelay | (delaySteps << 6);
+      if (writeVerifiedRegister(address7bit, configRegister, settings, configSettingsMask | 0x000F,
+                                report, "conversion-delay configuration") != VerificationOutcome::Pass) {
+        break;
+      }
+      // Mode bits 1/2/4 select bus/shunt/temperature. Keep the 16x temperature shot.
+      const unsigned modes[] = {4, 4, 4, 1, 2};
+      const unsigned timeIndices[] = {7, 7, 6, 6, 7};
+      const unsigned averageIndices[] = {1, 2, 1, 1, 1};
+      const char *names[] = {"temperature 4x", "temperature 16x", "temperature 4x shorter", "bus only", "shunt only"};
+      float previousTemperature_C = 0;
+      bool haveTemperature = false;
+      for (size_t index = 0; index < (delaySteps ? 1u : 5u); ++index) {
+        bool timingMatched = false;
+        const bool ready = runIna228Shot(address7bit, modes[index], timeIndices[index], averageIndices[index],
+                                        delaySteps * conversionDelayStep_us,
+                                        delaySteps ? "temperature 4x + delay" : names[index], report, timingMatched);
+        ++timingCases;
+        timingMatches += timingMatched;
+        if (ready && modes[index] == 4) {
+          float temperature_C = 0;
+          if (readIna228Temperature(address7bit, temperature_C, report)) {
+            if (haveTemperature) {
+              Serial.printf("Repeat temperature difference: %.3f C (no reference).\n",
+                            temperature_C - previousTemperature_C);
+            }
+            previousTemperature_C = temperature_C;
+            haveTemperature = true;
+          }
+        }
+      }
+    }
+
+    if (writeVerifiedRegister(address7bit, adcConfigRegister, shutdownAdc, 0xFFFF,
+                              report, "ADC shutdown before voltage samples") == VerificationOutcome::Pass) {
+      checkIna228VoltageFormat(address7bit, noDelay, report);
+    }
+  } else {
+    report.record(VerificationOutcome::Skipped, "timing and measurement format", "ADC shutdown unverified");
   }
-  Serial.printf("ADC OK %.2f C. Origin unverified.\n", dieTemperature_C);
-  return true;
+
+  // Restore CONFIG before restarting the saved ADC mode. Attempt both even after an error.
+  const auto configRestored = writeVerifiedRegister(address7bit, configRegister, config,
+      configSettingsMask | 0x000F, report, "restore CONFIG");
+  const auto adcRestored = writeVerifiedRegister(address7bit, adcConfigRegister, originalAdc,
+      0xFFFF, report, "restore ADC_CONFIG");
+  const bool restored = configRestored == VerificationOutcome::Pass && adcRestored == VerificationOutcome::Pass;
+  if (!restored) {
+    Serial.println("Settings restoration unverified. Disconnect and power-cycle the isolated breakout.");
+  }
+  Serial.printf("INA228 timing fingerprint: %u/%u attempted cases matched (6 planned).\n",
+                timingMatches, timingCases);
+  if (report.failed) {
+    Serial.println("INA228 assessment: ID match; documented behavior mismatch. Investigate on the bench.");
+  } else if (report.incomplete || !restored) {
+    Serial.println("INA228 assessment: ID match; verification incomplete due to I2C or restoration error.");
+  } else if (timingMatches == 6) {
+    Serial.println("INA228 assessment: extended functional evidence; see individual optional results.");
+  } else {
+    Serial.println("INA228 assessment: ID match; extended timing fingerprint inconclusive.");
+  }
+  Serial.println("Manufacturer provenance is unverified.");
 }
 
 struct IdRegisterCheck {
@@ -303,7 +533,7 @@ struct DeviceId {
   uint8_t lastAddress7bit;
   IdRegisterCheck first;
   IdRegisterCheck second;
-  bool (*checkBehavior)(uint8_t);
+  void (*checkBehavior)(uint8_t);
 };
 
 bool matchesIdRegister(uint8_t address7bit, const IdRegisterCheck &check);
@@ -436,8 +666,8 @@ const char *identifyDevice(uint8_t address7bit, const char *&purpose) {
 
     Serial.printf("0x%02X: %s identification registers match.\n",
                   unsigned(address7bit), device.label);
-    if (device.checkBehavior != nullptr && !device.checkBehavior(address7bit)) {
-      return "UNKNOWN";
+    if (device.checkBehavior != nullptr) {
+      device.checkBehavior(address7bit);  // Keep the ID match separate from serial verification results.
     }
     purpose = device.purpose;
     return device.label;
@@ -515,7 +745,7 @@ void setup() {
   pinMode(scannerPullupPin, OUTPUT);
   digitalWrite(scannerPullupPin, HIGH);
   delay(1500);  // Give native USB serial time to reconnect after reset.
-  Serial.println("INA228 tester started.");
+  Serial.println("I2C Tester started.");
   showDisplay("READY", false, nullptr);
   pinMode(sclPin, INPUT_PULLUP);
   Serial.printf("BOOT/GPIO9 before first test: %s.\n", digitalRead(sclPin) == HIGH ? "HIGH" : "LOW");

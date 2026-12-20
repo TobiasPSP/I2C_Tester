@@ -90,7 +90,9 @@ The tool scans the external bus at startup and when you press and release **BOOT
 
 The firmware matches documented ID registers for the devices marked implemented in [IDENTIFICATION.MD](IDENTIFICATION.MD). A shared ID can produce a family label such as **ADXL34x**, **BME68x**, or **LPS25Hx**. The first matching device is shown.
 
-The INA228 detector checks the chip IDs, exercises the accumulator clear command, and runs a single-shot temperature conversion. Use it on an isolated bench breakout. It deliberately erases stored charge and energy counts and can clear latched alerts. An INA228 result verifies the tested behavior. Breakout provenance requires separate evidence.
+The INA228 detector checks the chip IDs, exercises the accumulator clear command, and runs single-shot conversions with different timing, averaging and delay settings. It also checks voltage register format and looks for accumulator activity without an external load. The OLED shows the ID match and purpose. USB serial reports the measured timing, individual outcomes and whether configuration restoration was verified. Quiet inputs can make voltage and accumulator observations inconclusive.
+
+Use an isolated bench breakout. The probe deliberately erases stored charge and energy counts, can clear latched alerts and overflow flags, and interrupts conversions while checking and restoring settings. Successful verification supports functional compatibility. Breakout provenance requires separate evidence. See [the detailed INA228 checks and bench procedure](IDENTIFICATION.MD#ina228-behavior-checks).
 
 For a bench ADS1115 with default settings, the tester samples the analog inputs and checks the low four result bits. An unresolved shared ADS signature is shown as **ADS1x15?**. The address by itself is only a candidate, as several models can respond at `0x48`.
 
