@@ -407,7 +407,7 @@ void showDisplay(const char *label, bool deviceName, const char *purpose, const 
     u8g2_font_9x15B_tf
   };
   const int width = oled.getDisplayWidth();
-  const size_t firstFont = verification != nullptr ? 3 : (deviceName ? 1 : 0);
+  const size_t firstFont = verification != nullptr ? 2 : (deviceName ? 1 : 0);
   for (size_t index = firstFont; index < sizeof(fonts) / sizeof(fonts[0]); ++index) {
     oled.setFont(fonts[index]);
     if (oled.getStrWidth(label) <= width) {
@@ -417,24 +417,31 @@ void showDisplay(const char *label, bool deviceName, const char *purpose, const 
   oled.setFontPosBaseline();
   const int x = (width - oled.getStrWidth(label)) / 2;
   const int baseline = (oled.getDisplayHeight() + oled.getAscent() + oled.getDescent()) / 2;
-  oled.drawStr(x, verification != nullptr ? 12 : (purpose == nullptr ? baseline : 21), label);
+  constexpr int purposeBaseline = 27;
+  const int resultBaseline = oled.getDisplayHeight() - 1;
+  oled.drawStr(x, verification != nullptr ? 16 : (purpose == nullptr ? baseline : 21), label);
   if (purpose != nullptr) {
     oled.setFont(verification != nullptr ? u8g2_font_6x10_tf : u8g2_font_logisoso16_tf);
     const int purposeX = (width - oled.getStrWidth(purpose)) / 2;
-    oled.drawStr(purposeX, verification != nullptr ? 21 : 39, purpose);
+    oled.drawStr(purposeX, verification != nullptr ? purposeBaseline : 39, purpose);
   }
   if (verification != nullptr) {
     const uint8_t *const resultFonts[] = {
-      u8g2_font_logisoso22_tf, u8g2_font_logisoso20_tf, u8g2_font_logisoso18_tf,
-      u8g2_font_logisoso16_tf, u8g2_font_6x10_tf
+      u8g2_font_helvB12_tr, u8g2_font_9x15B_tf, u8g2_font_8x13B_tr, u8g2_font_6x10_tf
     };
+    const uint8_t *bestFont = u8g2_font_6x10_tf;
+    int bestAscent = 0;
     for (const uint8_t *font : resultFonts) {
       oled.setFont(font);
-      if (oled.getStrWidth(verification) <= width && oled.getAscent() <= 18) {
-        break;
+      const int ascent = oled.getAscent();
+      if (oled.getStrWidth(verification) <= width && ascent <= resultBaseline - purposeBaseline &&
+          ascent > bestAscent) {
+        bestFont = font;
+        bestAscent = ascent;
       }
     }
-    oled.drawStr((width - oled.getStrWidth(verification)) / 2, 39, verification);
+    oled.setFont(bestFont);
+    oled.drawStr((width - oled.getStrWidth(verification)) / 2, resultBaseline, verification);
   }
   oled.sendBuffer();
   Wire.end();
