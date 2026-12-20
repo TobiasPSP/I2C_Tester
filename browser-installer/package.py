@@ -67,6 +67,7 @@ for offset, source in files:
 manifest = {"name": config["name"], "version": version, "new_install_prompt_erase": False,
             "builds": [{"chipFamily": config["chip_family"], "improv": False, "parts": parts}]}
 (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-shutil.copyfile(assets / "web" / "index.html", output / "index.html")
+for name in ("index.html", "esp32-c3-oled.png"):
+    shutil.copyfile(assets / "web" / name, output / name)
 shutil.copyfile(assets.parent / "images" / "install-firmware.png", output / "install-firmware.png")
 print(f"Packaged {config['name']} {version}")
