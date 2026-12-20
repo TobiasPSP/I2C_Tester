@@ -38,8 +38,6 @@ You do not need to build the sources yourself. Simply use the web based installe
 
 <a href="https://powershell.one/I2C_Tester/"><img src="images/install-firmware.png" alt="Install Firmware" width="300"></a>
 
-Both tools build [INA228Check/INA228Check.ino](INA228Check/INA228Check.ino).
-
 ### PlatformIO
 
 Open the repository folder in VS Code with the PlatformIO IDE extension installed. Connect your board over USB and choose **Upload** in the PlatformIO toolbar to compile and upload the firmware. [PlatformIO IDE for VS Code](https://docs.piolabs.com/guides/ide/vscode)
@@ -78,7 +76,7 @@ pio device monitor
 ### Arduino IDE
 
 1. Install Espressif's **esp32** package in Boards Manager and **U8g2** in Library Manager. The firmware was bench-tested with Arduino-ESP32 2.0.17 and U8g2 2.36.12.
-2. Open **INA228Check.ino** from the **INA228Check** folder.
+2. Open [INA228Check/INA228Check.ino](INA228Check/INA228Check.ino) in Arduino IDE.
 3. Select **ESP32C3 Dev Module** and the board's USB port. Set **USB CDC On Boot** to **Enabled**, **Flash Mode** to **DIO**, and **Flash Size** to **4MB**.
 4. Upload the sketch. Open Serial Monitor at 115200 baud for detailed results.
 
