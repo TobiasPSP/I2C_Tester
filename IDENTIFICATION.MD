@@ -16,7 +16,8 @@ Addresses are 7-bit. An acknowledgement establishes that an address is occupied.
 | BM8563 | `0x51` | Check status registers 0x00 and 0x01 and seconds register 0x02. Upstream masks with 0xDF, 0xE0 and 0x80 respectively and expects all three results to be zero. Status heuristic. [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Upstream probe |
 | BME680 | `0x76`, `0x77` | Read one byte from `0xD0` and expect `0x61`. Bosch uses the same ID across the BME68x family, so the tester shows `BME68x`. [Bosch sensor API definitions](https://github.com/BoschSensortec/BME68x_SensorAPI/blob/master/bme68x_defs.h) | Implemented |
 | BMP180 | `0x77` (Adafruit) | Read one byte from 0xD0 and compare with 0x55. [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Upstream probe |
-| BMP388 | `0x76`, `0x77` | Read one byte from `0x00` and expect `0x50`. [Bosch datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp388-ds001.pdf) | Implemented |
+| BMP384 / BMP388 | `0x76`, `0x77` | Read one byte from `0x00` and expect `0x50`. The two parts share this signature and display as **BMP38x**. [BMP384](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp384-ds003.pdf) · [BMP388](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp388-ds001.pdf) | Implemented |
+| BMP390 | `0x76`, `0x77` | Read one byte from `0x00` and expect `0x60`. [BMP390 datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp390-ds002.pdf) | Implemented, bench validation pending |
 | BNO055 | `0x28`, `0x29` | Read `0x07` and require page zero, then read one byte from `0x00` and expect `0xA0`. The tester leaves the register page as found. [Bosch datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf) | Implemented |
 | Bosch BME280 | `0x76` or `0x77` | Read one byte from `0xD0` after power-on reset. Expect `0x60`. [Bosch datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf) | Implemented |
 | Bosch BMP280 | `0x76` or `0x77` | Read one byte from `0xD0` after power-on reset. Expect `0x58` for a production part. Bosch lists `0x56` and `0x57` for samples. [Bosch BMP280 datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp280-ds001.pdf) · [Bosch comparison, Table 17](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf#page=26) | Implemented |
@@ -27,7 +28,7 @@ Addresses are 7-bit. An acknowledgement establishes that an address is occupied.
 | FT6336G | `0x38` | Read one byte from 0xA0 and compare with 0x01 after the upstream AHT20 check. [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Upstream probe |
 | FT6336U | `0x38` | Read one byte from 0xA0 and compare with 0x02 after the upstream AHT20 check. [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Upstream probe |
 | FT6436 | `0x38` | Read one byte from 0xA0 and compare with 0x03 after the upstream AHT20 check. [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Upstream probe |
-| HDC1080 | `0x40` | Read two bytes from `0xFE` and expect `0x5449`, then read two from `0xFF` and expect `0x1050`. [TI datasheet](https://www.ti.com/lit/ds/symlink/hdc1080.pdf) | Implemented |
+| HDC1050 / HDC1080 | `0x40` | Read two bytes from `0xFE` and expect `0x5449`, then read two from `0xFF` and expect `0x1050`. The two parts share this signature and display as **HDC10x0**. [HDC1050](https://www.ti.com/lit/ds/symlink/hdc1050.pdf) · [HDC1080](https://www.ti.com/lit/ds/symlink/hdc1080.pdf) | Implemented |
 | HTS221 | `0x5F` | Read one byte from `0x0F` and expect `0xBC`. [ST datasheet](https://www.st.com/resource/en/datasheet/hts221.pdf) | Implemented |
 | INA219 | `0x40–0x4F` | Read two bytes from 0x00 and compare with 0x399F. Upstream checks the reset configuration. [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Upstream probe |
 | LIS3DH | `0x18`, `0x19` | Read one byte from `0x0F` and expect `0x33`. Match other candidates separately if they share the signature. [ST datasheet](https://www.st.com/resource/en/datasheet/lis3dh.pdf) | Implemented |
@@ -219,6 +220,51 @@ The earlier INA228 identification and basic behavioral probe were bench-tested. 
 1. Connect a traceable INA228 with the four I²C connections only. Capture USB serial at 115200 baud during startup and several BOOT-triggered scans. Record the six timing brackets, raw voltage observations, accumulator outcomes and both restoration readbacks. An already-zero counter is acceptable.
 2. Repeat on low-cost INA228 modules. Retest any mismatch with a stable connection and compare logs before drawing a conclusion about functionality.
 3. Repeat with INA238, INA226 and representative supported devices such as ADS1115. Confirm their normal address, label and purpose, and verify that the INA228-specific serial checks only run after an INA228 ID match.
+
+## Catalog review batches
+
+The [datasheets.pro export](https://datasheets.pro/i2c-files/i2c-addresses.json) is a source of candidate probes. The executable checks below come from manufacturer register maps and bus transaction diagrams. One-byte checks select the register pointer and read one byte with a repeated START. Two ADXL checks read their individual register bytes separately. These probes are for an isolated module. A pointer byte can have a different meaning on an unrelated device at the same address.
+
+### Motion and pressure probes
+
+| Firmware label | 7-bit addresses | Register and expected byte | Manufacturer datasheets |
+|---|---|---|---|
+| `LIS2DWx` | `0x18–0x19` | `0x0F → 0x44` | [LIS2DW12](https://www.st.com/resource/en/datasheet/lis2dw12.pdf) · [LIS2DTW12](https://www.st.com/resource/en/datasheet/lis2dtw12.pdf) |
+| `LIS2DU12` | `0x18–0x19` | `0x43 → 0x45` | [LIS2DU12](https://www.st.com/resource/en/datasheet/lis2du12.pdf) |
+| `LIS2DUXS` | `0x18–0x19` | `0x0F → 0x47` | [LIS2DUXS12](https://www.st.com/resource/en/datasheet/lis2duxs12.pdf) |
+| `LSM303C` | `0x1D` | `0x0F → 0x41` | [LSM303C](https://www.st.com/resource/en/datasheet/lsm303c.pdf) |
+| `ISM303` | `0x1D` | `0x0F → 0x43` | [ISM303DAC](https://www.st.com/resource/en/datasheet/ism303dac.pdf) |
+| `ST MAG` | `0x1C`, `0x1E` | `0x0F → 0x3D` | [LIS3MDL](https://www.st.com/resource/en/datasheet/lis3mdl.pdf) · [LSM9DS1](https://www.st.com/resource/en/datasheet/lsm9ds1.pdf) · [LSM303C](https://www.st.com/resource/en/datasheet/lsm303c.pdf) |
+| `LPS22/33` | `0x5C–0x5D` | `0x0F → 0xB1` | [LPS22HB](https://www.st.com/resource/en/datasheet/lps22hb.pdf) · [LPS33K](https://www.st.com/resource/en/datasheet/lps33k.pdf) |
+| `LPS22/27` | `0x5C–0x5D` | `0x0F → 0xB3` | [LPS22HH](https://www.st.com/resource/en/datasheet/lps22hh.pdf) · [LPS22CH](https://www.st.com/resource/en/datasheet/lps22ch.pdf) · [LPS27HHW](https://www.st.com/resource/en/datasheet/lps27hhw.pdf) |
+| `ILPS22QS` | `0x5C` | `0x0F → 0xB4` | [ILPS22QS](https://www.st.com/resource/en/datasheet/ilps22qs.pdf) |
+| `ST IMU6A` | `0x6A–0x6B` | `0x0F → 0x6A` | [ISM330DLC](https://www.st.com/resource/en/datasheet/ism330dlc.pdf) · [LSM6DS3TR-C](https://www.st.com/resource/en/datasheet/lsm6ds3tr-c.pdf) |
+| `ST IMU6B` | `0x6A–0x6B` | `0x0F → 0x6B` | [ASM330LHH](https://www.st.com/resource/en/datasheet/asm330lhh.pdf) · [ISM330DHCX](https://www.st.com/resource/en/datasheet/ism330dhcx.pdf) |
+| `LSM6DSOx` | `0x6A–0x6B` | `0x0F → 0x6C` | [LSM6DSO](https://www.st.com/resource/en/datasheet/lsm6dso.pdf) · [LSM6DSOX](https://www.st.com/resource/en/datasheet/lsm6dsox.pdf) · [LSM6DSO32X](https://www.st.com/resource/en/datasheet/lsm6dso32x.pdf) |
+| `LSM6DSVx` | `0x6A–0x6B` | `0x0F → 0x70` | [LSM6DSV16X](https://www.st.com/resource/en/datasheet/lsm6dsv16x.pdf) · [LSM6DSV32X](https://www.st.com/resource/en/datasheet/lsm6dsv32x.pdf) |
+| `ADXL313` | `0x1D`, `0x53` | `0x00 → 0xAD`, then `0x02 → 0xCB` | [ADXL313](https://www.analog.com/media/en/technical-documentation/data-sheets/adxl313.pdf) |
+| `ADXL355` | `0x1D`, `0x53` | `0x00 → 0xAD`, then `0x02 → 0xED` | [ADXL355](https://www.analog.com/media/en/technical-documentation/data-sheets/adxl354_adxl355.pdf) |
+| `ADXL359` | `0x1D`, `0x53` | `0x00 → 0xAD`, then `0x02 → 0xE9` | [ADXL359](https://www.analog.com/media/en/technical-documentation/data-sheets/adxl359.pdf) |
+| `ADXL367` | `0x1D`, `0x53` | `0x00 → 0xAD`, then `0x02 → 0xF7` | [ADXL367](https://www.analog.com/media/en/technical-documentation/data-sheets/adxl367.pdf) |
+| `ADXL373` | `0x1D`, `0x53` | `0x00 → 0xAD`, then `0x02 → 0xFA` | [ADXL373](https://www.analog.com/media/en/technical-documentation/data-sheets/adxl373.pdf) |
+| `MMA8451` | `0x1C–0x1D` | `0x0D → 0x1A` | [MMA8451Q](https://www.nxp.com/docs/en/data-sheet/MMA8451Q.pdf) |
+| `MMA8452` | `0x1C–0x1D` | `0x0D → 0x2A` | [MMA8452Q](https://www.nxp.com/docs/en/data-sheet/MMA8452Q.pdf) |
+| `MMA8453` | `0x1C–0x1D` | `0x0D → 0x3A` | [MMA8453Q](https://www.nxp.com/docs/en/data-sheet/MMA8453Q.pdf) |
+| `MMA8652` | `0x1D` | `0x0D → 0x4A` | [MMA8652FC](https://www.nxp.com/docs/en/data-sheet/MMA8652FC.pdf) |
+| `MMA8653` | `0x1D` | `0x0D → 0x5A` | [MMA8653FC](https://www.nxp.com/docs/en/data-sheet/MMA8653FC.pdf) |
+
+**ST MAG** identifies the magnetometer interface. The probe does not establish that the companion accelerometer or gyroscope is present. The LPS33K is fixed at `0x5D`; the LPS22HB accounts for the `0x5C` address in that shared signature. The firmware retains the existing identification order when independent probes overlap. These new matches are compiled and await simulation and bench validation.
+
+The OPT3001, OPT3004, OPT3005, OPT3006 and OPT3007 catalog entries are deferred. The OPT3002 overlaps their address range and TI instructs against reading registers outside its map, which omits `0x7F`. At `0x68–0x69`, a single register-`0x00` value for a candidate such as BMI270 is also insufficient: an RTC at the same address may return a matching seconds byte. [OPT3002 datasheet](https://www.ti.com/lit/ds/symlink/opt3002.pdf) · [BMI270 datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi270-ds000.PDF) · [DS3231 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/ds3231.pdf)
+
+### Additional sensor and monitor probes
+
+| Firmware label | 7-bit addresses | Register check | Manufacturer datasheets |
+|---|---|---|---|
+| `MAG3110` | `0x0E` | Read `0x07 → 0xC4`. | [MAG3110](https://www.nxp.com/docs/en/data-sheet/MAG3110.pdf) |
+| `MPL3115` | `0x60` | Read `0x0C → 0xC4`. | [MPL3115A2](https://www.nxp.com/docs/en/data-sheet/MPL3115A2.pdf) |
+| `ADT742x` | `0x48–0x4B` | Require the full documented byte `0x0B → 0xCB`, including the revision bits, for the ADT7420/ADT7422 group. | [ADT7420](https://www.analog.com/media/en/technical-documentation/data-sheets/adt7420.pdf) · [ADT7422](https://www.analog.com/media/en/technical-documentation/data-sheets/adt7422.pdf) |
+| `INA236` | `0x40–0x43` (A), `0x48–0x4B` (B) | Read two bytes MSB first from `0x3E → 0x5449`; read two bytes from `0x3F` and require `(value & 0xFFF8) == 0xA080`, excluding revision bits. | [INA236](https://www.ti.com/lit/ds/symlink/ina236.pdf) |
 
 ## Adding a detector
 

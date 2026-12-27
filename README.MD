@@ -90,6 +90,8 @@ The tool scans the external bus at startup and when you press and release **BOOT
 
 The firmware matches documented ID registers for the devices marked implemented in [IDENTIFICATION.MD](IDENTIFICATION.MD). A shared ID can produce a family label such as **ADXL34x**, **BME68x**, or **LPS25Hx**. The first matching device is shown.
 
+The [catalog review batches](IDENTIFICATION.MD#catalog-review-batches) list additional probes checked against manufacturer datasheets, including the addresses and register values used by the firmware.
+
 The INA228 detector checks the chip IDs, exercises the accumulator clear command, and runs single-shot conversions with different timing, averaging and delay settings. It also checks voltage register format and looks for accumulator activity without an external load. Test one module at a time. The OLED shows **GENUINE** below **INA228** and **POWER** when the verification criteria are met. It replaces **POWER** with **FAKE** when it observes a documented behavior mismatch with communication and restoration verified. USB serial reports the measured timing, individual outcomes and whether configuration restoration was verified. Quiet inputs can make voltage and accumulator observations inconclusive.
 
 Use an isolated bench breakout. The probe deliberately erases stored charge and energy counts, can clear latched alerts and overflow flags, and interrupts conversions while checking and restoring settings. Successful verification supports functional compatibility. Breakout provenance requires separate evidence. See [the detailed INA228 checks and bench procedure](IDENTIFICATION.MD#ina228-behavior-checks).
