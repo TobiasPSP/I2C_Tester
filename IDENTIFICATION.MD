@@ -71,7 +71,7 @@ Addresses are 7-bit. An acknowledgement establishes that an address is occupied.
 | TMF882x | `0x41` | Read one byte from 0xE3 and compare its low six bits with 0x08. Family signature. [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Upstream probe |
 | TMP117 | `0x48–0x4B` | Read two bytes from `0x0F` and require bits 11:0 to equal `0x117`. The top four bits report revision. [TI datasheet](https://www.ti.com/lit/ds/symlink/tmp117.pdf) | Implemented |
 | u-blox GNSS | `0x42` | Call the model driver’s initialization routine and use its return status. [SparkFun wrapper](https://github.com/sparkfun/SparkFun_Qwiic_Universal_Auto-Detect/blob/main/src/src/SFE_QUAD_Sensor_UBLOX_GNSS.h) | Upstream driver |
-| VCNL4040 | `0x60` | Read two bytes from `0x0C`. Expect `86 01` in wire order (least-significant byte first). [Vishay datasheet](https://www.vishay.com/docs/84274/vcnl4040.pdf) Technoblogy also checks the first byte against `0x86`. | Implemented |
+| VCNL3040 / VCNL4040 | `0x60` | Read two bytes from `0x0C`. Expect `86 01` in wire order (least-significant byte first). Both devices match and display as **VCNLx040**. [VCNL3040](https://www.vishay.com/docs/84917/vcnl3040.pdf) · [VCNL4040](https://www.vishay.com/docs/84274/vcnl4040.pdf) Technoblogy also checks the first byte against `0x86`. | Implemented |
 | VEML6075 | `0x10` |Check for an acknowledgement, then call the model driver’s initialization routine and use its return status. [SparkFun wrapper](https://github.com/sparkfun/SparkFun_Qwiic_Universal_Auto-Detect/blob/main/src/src/SFE_QUAD_Sensor_VEML6075.h) Technoblogy checks first byte 0x0C = 0x26. | Upstream driver |
 | VEML7700 | `0x10` |Check for an acknowledgement, then call the model driver’s initialization routine and use its return status. [SparkFun wrapper](https://github.com/sparkfun/SparkFun_Qwiic_Universal_Auto-Detect/blob/main/src/src/SFE_QUAD_Sensor_VEML7700.h) ls_i2c reads two bytes at 0x00 and requires 00 00, a configuration-state heuristic. [ls_i2c](https://github.com/bitbank2/ls_i2c/blob/main/main.c) | Upstream driver |
 | VL53L0X | `0x29` default (Adafruit) | Read three bytes from 0xC0 and compare with EE AA 10. [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Upstream probe |
@@ -304,8 +304,21 @@ These probes match ID responses. They do not measure sensor or output performanc
 |---|---|---|---|
 | `TCS34725` | `0x29` | Send command `0xB2` to select ID register `0x12` in auto-increment mode, then read one byte and require `0x44`. | [TCS3472](https://look.ams-osram.com/m/7ec5bcc3e40679be/original/TCS3472-DS000390.pdf) |
 | `TSL2591` | `0x29` | Send command `0xB2` to select ID register `0x12` in normal mode, then read one byte and require `0x50`. | [TSL2591](https://look.ams-osram.com/m/c901de8e97608f8/original/TSL2591-DS000338.pdf) |
+| `ISL2912x` | `0x44` | Select `0x00` and read one byte with a repeated START. Both parts return `0x7D`. The probe sends only the pointer byte and does not send the reset data byte. | [ISL29124](https://www.renesas.com/en/document/dst/isl29124-datasheet) · [ISL29125](https://www.renesas.com/en/document/dst/isl29125-datasheet) |
 
-Both use the same command byte with a repeated START. The TCS34727 has a 1.8 V I²C interface and remains outside this batch for the 3.3 V tester. The TSL2591 secondary read-only address `0x28` is outside this probe.
+TCS34725 and TSL2591 use the same command byte with a repeated START. The TCS34727 has a 1.8 V I²C interface and remains outside this batch for the 3.3 V tester. The TSL2591 secondary read-only address `0x28` is outside this probe.
+
+### Charger ID probes
+
+These TI parts use `0x6B`. Select `0x6F` and read one byte with a repeated START. The probe checks the ID of an already responsive device and sends no charger settings or wake commands.
+
+| Firmware label | Expected byte | Manufacturer datasheet |
+|---|---|---|
+| `BQ21061` | `0x3A` | [BQ21061](https://www.ti.com/lit/ds/symlink/bq21061.pdf) |
+| `BQ21062` | `0x3B` | [BQ21062](https://www.ti.com/lit/ds/symlink/bq21062.pdf) |
+| `BQ25150` | `0x20` | [BQ25150](https://www.ti.com/lit/ds/symlink/bq25150.pdf) |
+| `BQ25155` | `0x35` | [BQ25155](https://www.ti.com/lit/ds/symlink/bq25155.pdf) |
+| `BQ25157` | `0x3C` | [BQ25157](https://www.ti.com/lit/ds/symlink/bq25157.pdf) |
 
 ## Adding a detector
 
