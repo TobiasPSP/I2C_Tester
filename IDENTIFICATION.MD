@@ -222,6 +222,15 @@ The earlier INA228 identification and basic behavioral probe were bench-tested. 
 
 ## Adding a detector
 
+The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
+
+| Firmware label | 7-bit addresses | Register checks |
+|---|---|---|
+| `HDC20xx` | `0x40–0x41` | Read two bytes from `0xFC` and expect `49 54`, then two from `0xFE` and expect `D0 07`. The output is a family label because HDC2010 and HDC2080 share the IDs. [HDC2010](https://www.ti.com/lit/ds/symlink/hdc2010.pdf) · [HDC2080](https://www.ti.com/lit/ds/symlink/hdc2080.pdf) |
+| `AT30TSx` | `0x18–0x1F` | Read two bytes from `0x06` and expect `00 1F`, then two from `0x07` and require high byte `82`. The low byte is the die revision. AT30TS00 and AT30TSE002A share the IDs. Use only the temperature-sensor addresses for this probe. [AT30TS00](https://www.microchip.com/content/dam/mchp/documents/OTH/ProductDocuments/DataSheets/doc8585.pdf) · [AT30TSE002A](https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-8852-SEEPROM-AT30TSE002A-Datasheet.pdf) |
+
+These are identification probes. They select a register pointer and read the ID bytes without sending a configuration payload to the matched target. Hardware validation is pending. The OPT3001, OPT3004, OPT3006 and OPT3007 share an ID signature. That probe is deferred because the same-address OPT3002 documents `0x7F` as outside the register map and instructs against reading unmapped registers. [OPT3002 datasheet](https://www.ti.com/lit/ds/symlink/opt3002.pdf)
+
 Use the [BitBang_I2C discovery list](https://github.com/bitbank2/BitBang_I2C#readme), [SparkFun’s Qwiic auto-detection library](https://github.com/sparkfun/SparkFun_Qwiic_Universal_Auto-Detect), or the [Adafruit address catalog](https://github.com/adafruit/I2C_Addresses) to find candidates. Verify register widths, byte order, expected values, and transaction side effects from the chip’s documentation. Add the sequence here and the implemented signature to `deviceIds` after checking it on hardware. If several devices share an ID signature, keep the match ambiguous until a documented discriminator can distinguish them.
 
 
