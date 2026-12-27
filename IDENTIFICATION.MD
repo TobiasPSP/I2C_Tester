@@ -266,6 +266,47 @@ The OPT3001, OPT3004, OPT3005, OPT3006 and OPT3007 catalog entries are deferred.
 | `ADT742x` | `0x48–0x4B` | Require the full documented byte `0x0B → 0xCB`, including the revision bits, for the ADT7420/ADT7422 group. | [ADT7420](https://www.analog.com/media/en/technical-documentation/data-sheets/adt7420.pdf) · [ADT7422](https://www.analog.com/media/en/technical-documentation/data-sheets/adt7422.pdf) |
 | `INA236` | `0x40–0x43` (A), `0x48–0x4B` (B) | Read two bytes MSB first from `0x3E → 0x5449`; read two bytes from `0x3F` and require `(value & 0xFFF8) == 0xA080`, excluding revision bits. | [INA236](https://www.ti.com/lit/ds/symlink/ina236.pdf) |
 
+### Extended sensor and monitor batches
+
+| Firmware label | 7-bit addresses | Register checks | Manufacturer datasheets |
+|---|---|---|---|
+| `LIS302DL` | `0x1C–0x1D` | `0x0F → 0x3B` | [LIS302DL](https://www.st.com/resource/en/datasheet/lis302dl.pdf) |
+| `BMA530` | `0x18` | `0x00 → 0xC2` | [BMA530](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bma530-ds000.pdf) |
+| `BMA580` | `0x18` | `0x00 → 0xC4` | [BMA580](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bma580-ds000.pdf) |
+| `ST IMU22` | `0x6A–0x6B` | `0x0F → 0x22` | [ISM330IS](https://www.st.com/resource/en/datasheet/ism330is.pdf) · [LSM6DSO16IS](https://www.st.com/resource/en/datasheet/lsm6dso16is.pdf) |
+| `ST IMU71` | `0x6A–0x6B` | `0x0F → 0x71` | [ISM330BX](https://www.st.com/resource/en/datasheet/ism330bx.pdf) · [LSM6DSV16BX](https://www.st.com/resource/en/datasheet/lsm6dsv16bx.pdf) |
+| `ST IMU73` | `0x6A–0x6B` | `0x0F → 0x73` | [LSM6DSV80X](https://www.st.com/resource/en/datasheet/lsm6dsv80x.pdf) |
+| `INA234` | `0x40–0x43`, `0x48–0x4B` | `0x3E → 0x5449`, then `0x3F → 0xA480` | [INA234](https://www.ti.com/lit/ds/symlink/ina234.pdf) |
+| `INA260` | `0x40–0x4F` | `0xFE → 0x5449`, then `0xFF → 0x2270` (mask `0xFFF0`) | [INA260](https://www.ti.com/lit/ds/symlink/ina260.pdf) |
+| `TMP401` | `0x4C` | `0xFE → 0x55`, then `0xFF → 0x11` | [TMP401](https://www.ti.com/lit/ds/symlink/tmp401.pdf) |
+| `TMP422` | `0x4C–0x4F` | `0xFE → 0x55`, then `0xFF → 0x22` | [TMP422](https://www.ti.com/lit/ds/symlink/tmp422.pdf) |
+| `TMP432` | `0x4C–0x4D` | `0xFE → 0x55`, then `0xFD → 0x32` | [TMP432](https://www.ti.com/lit/ds/symlink/tmp432.pdf) |
+| `TMP4718` | `0x4C–0x4D` | `0xFE → 0x60`, then `0xFD → 0x50` | [TMP4718](https://www.ti.com/lit/ds/symlink/tmp4718.pdf) |
+| `ADT7316` | `0x48`, `0x4A–0x4B` | `0x4E → 0x41`, then `0x4D → 0x01` | [ADT7316](https://www.analog.com/media/en/technical-documentation/data-sheets/adt7316_7317_7318.pdf) |
+| `ADT7317` | `0x48`, `0x4A–0x4B` | `0x4E → 0x41`, then `0x4D → 0x09` | [ADT7317](https://www.analog.com/media/en/technical-documentation/data-sheets/adt7316_7317_7318.pdf) |
+| `ADT7318` | `0x48`, `0x4A–0x4B` | `0x4E → 0x41`, then `0x4D → 0x05` | [ADT7318](https://www.analog.com/media/en/technical-documentation/data-sheets/adt7316_7317_7318.pdf) |
+| `ADT7411` | `0x48`, `0x4A–0x4B` | `0x4E → 0x41`, then `0x4D → 0x02` | [ADT7411](https://www.analog.com/media/en/technical-documentation/data-sheets/adt7411.pdf) |
+| `ADT7516` | `0x48`, `0x4A–0x4B` | `0x4E → 0x41`, then `0x4D → 0x03` | [ADT7516](https://www.analog.com/media/en/technical-documentation/data-sheets/adt7516_7517_7519.pdf) |
+| `ADT7517` | `0x48`, `0x4A–0x4B` | `0x4E → 0x41`, then `0x4D → 0x07` | [ADT7517](https://www.analog.com/media/en/technical-documentation/data-sheets/adt7516_7517_7519.pdf) |
+| `ADT7519` | `0x48`, `0x4A–0x4B` | `0x4E → 0x41`, then `0x4D → 0x0B` | [ADT7519](https://www.analog.com/media/en/technical-documentation/data-sheets/adt7516_7517_7519.pdf) |
+| `HDC100x` | `0x40–0x43` | `0xFE → 0x5449`, then `0xFF → 0x1000` | [HDC1000](https://www.ti.com/lit/ds/symlink/hdc1000.pdf) · [HDC1010](https://www.ti.com/lit/ds/symlink/hdc1010.pdf) |
+| `TMP006x` | `0x40–0x47` | `0xFE → 0x5449`, then `0xFF → 0x0067` | [TMP006](https://www.ti.com/lit/ds/symlink/tmp006.pdf) |
+
+**ST IMU6A** also covers the LSM6DSL, and **ST IMU6B** also covers the ASM330LHB and ASM330LHHX. They use the same address range and ID as the existing family probes. [LSM6DSL](https://www.st.com/resource/en/datasheet/lsm6dsl.pdf) · [ASM330LHB](https://www.st.com/resource/en/datasheet/asm330lhb.pdf) · [ASM330LHHX](https://www.st.com/resource/en/datasheet/asm330lhhx.pdf)
+
+The ADT7316/7317/7318 and ADT7516/7517/7519 probes end the pointer write with STOP and then read one byte in a separate transaction, as in the Analog Devices-authored driver. ADT7411 uses the existing repeated-START transaction. The firmware follows the manufacturer values when the catalog differs. ADT7317 is `0x09`, ADT7318 is `0x05`, and the documented part returning `0x0B` in the ADT751x group is ADT7519. [ADT731x/ADT751x driver](https://github.com/torvalds/linux/blob/v6.12/drivers/staging/iio/addac/adt7316-i2c.c) · [ADT7411 driver](https://github.com/torvalds/linux/blob/v6.12/drivers/hwmon/adt7411.c)
+
+These probes match ID responses. They do not measure sensor or output performance.
+
+### Optical probes
+
+| Firmware label | 7-bit address | Register check | Manufacturer datasheet |
+|---|---|---|---|
+| `TCS34725` | `0x29` | Send command `0xB2` to select ID register `0x12` in auto-increment mode, then read one byte and require `0x44`. | [TCS3472](https://look.ams-osram.com/m/7ec5bcc3e40679be/original/TCS3472-DS000390.pdf) |
+| `TSL2591` | `0x29` | Send command `0xB2` to select ID register `0x12` in normal mode, then read one byte and require `0x50`. | [TSL2591](https://look.ams-osram.com/m/c901de8e97608f8/original/TSL2591-DS000338.pdf) |
+
+Both use the same command byte with a repeated START. The TCS34727 has a 1.8 V I²C interface and remains outside this batch for the 3.3 V tester. The TSL2591 secondary read-only address `0x28` is outside this probe.
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.

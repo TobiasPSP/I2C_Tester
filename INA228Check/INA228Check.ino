@@ -88,14 +88,15 @@ uint8_t probeAddress(uint8_t address7bit) {
   return Wire.endTransmission();
 }
 
-bool readRegisterBytes(uint8_t address7bit, uint8_t reg, uint8_t *bytes, size_t count) {
+bool readRegisterBytes(uint8_t address7bit, uint8_t reg, uint8_t *bytes, size_t count,
+                       bool stopAfterPointer = false) {
   Wire.beginTransmission(address7bit);
   if (Wire.write(reg) != 1) {
     Wire.endTransmission();
     return false;
   }
-  // Only the register pointer is sent. The read uses a repeated START.
-  if (Wire.endTransmission(false) != 0 ||
+  // Use a repeated START unless the target's read sequence splits the transactions.
+  if (Wire.endTransmission(stopAfterPointer) != 0 ||
       Wire.requestFrom(address7bit, count, true) != count) {
     return false;
   }
@@ -559,6 +560,7 @@ struct IdRegisterCheck {
   uint8_t size_bytes;
   uint16_t mask;
   uint16_t expected;
+  bool stopAfterPointer;
 };
 
 struct DeviceId {
@@ -635,6 +637,39 @@ constexpr DeviceId deviceIds[] = {
   {"ADT742x", "TEMP",   0x48, 0x4B, {0x0B, 1, 0x00FF, 0x00CB}, {}, nullptr},
   {"INA236", "POWER",   0x40, 0x43, {0x3E, 2, 0xFFFF, 0x5449}, {0x3F, 2, 0xFFF8, 0xA080}, nullptr},
   {"INA236", "POWER",   0x48, 0x4B, {0x3E, 2, 0xFFFF, 0x5449}, {0x3F, 2, 0xFFF8, 0xA080}, nullptr},
+  // Additional motion, temperature, and power-monitor catalog batches.
+  {"LIS302DL", "ACCEL", 0x1C, 0x1D, {0x0F, 1, 0x00FF, 0x003B}, {}, nullptr},
+  {"BMA530", "ACCEL", 0x18, 0x18, {0x00, 1, 0x00FF, 0x00C2}, {}, nullptr},
+  {"BMA580", "ACCEL", 0x18, 0x18, {0x00, 1, 0x00FF, 0x00C4}, {}, nullptr},
+  {"ST IMU22", "IMU", 0x6A, 0x6B, {0x0F, 1, 0x00FF, 0x0022}, {}, nullptr},
+  {"ST IMU71", "IMU", 0x6A, 0x6B, {0x0F, 1, 0x00FF, 0x0071}, {}, nullptr},
+  {"ST IMU73", "IMU", 0x6A, 0x6B, {0x0F, 1, 0x00FF, 0x0073}, {}, nullptr},
+  {"INA234", "POWER", 0x40, 0x43, {0x3E, 2, 0xFFFF, 0x5449}, {0x3F, 2, 0xFFFF, 0xA480}, nullptr},
+  {"INA234", "POWER", 0x48, 0x4B, {0x3E, 2, 0xFFFF, 0x5449}, {0x3F, 2, 0xFFFF, 0xA480}, nullptr},
+  {"INA260", "POWER", 0x40, 0x4F, {0xFE, 2, 0xFFFF, 0x5449}, {0xFF, 2, 0xFFF0, 0x2270}, nullptr},
+  {"TMP401", "TEMP", 0x4C, 0x4C, {0xFE, 1, 0x00FF, 0x0055}, {0xFF, 1, 0x00FF, 0x0011}, nullptr},
+  {"TMP422", "TEMP", 0x4C, 0x4F, {0xFE, 1, 0x00FF, 0x0055}, {0xFF, 1, 0x00FF, 0x0022}, nullptr},
+  {"TMP432", "TEMP", 0x4C, 0x4D, {0xFE, 1, 0x00FF, 0x0055}, {0xFD, 1, 0x00FF, 0x0032}, nullptr},
+  {"TMP4718", "TEMP", 0x4C, 0x4D, {0xFE, 1, 0x00FF, 0x0060}, {0xFD, 1, 0x00FF, 0x0050}, nullptr},
+  {"ADT7316", "TEMP", 0x48, 0x48, {0x4E, 1, 0x00FF, 0x0041, true}, {0x4D, 1, 0x00FF, 0x0001, true}, nullptr},
+  {"ADT7316", "TEMP", 0x4A, 0x4B, {0x4E, 1, 0x00FF, 0x0041, true}, {0x4D, 1, 0x00FF, 0x0001, true}, nullptr},
+  {"ADT7317", "TEMP", 0x48, 0x48, {0x4E, 1, 0x00FF, 0x0041, true}, {0x4D, 1, 0x00FF, 0x0009, true}, nullptr},
+  {"ADT7317", "TEMP", 0x4A, 0x4B, {0x4E, 1, 0x00FF, 0x0041, true}, {0x4D, 1, 0x00FF, 0x0009, true}, nullptr},
+  {"ADT7318", "TEMP", 0x48, 0x48, {0x4E, 1, 0x00FF, 0x0041, true}, {0x4D, 1, 0x00FF, 0x0005, true}, nullptr},
+  {"ADT7318", "TEMP", 0x4A, 0x4B, {0x4E, 1, 0x00FF, 0x0041, true}, {0x4D, 1, 0x00FF, 0x0005, true}, nullptr},
+  {"ADT7411", "TEMP", 0x48, 0x48, {0x4E, 1, 0x00FF, 0x0041}, {0x4D, 1, 0x00FF, 0x0002}, nullptr},
+  {"ADT7411", "TEMP", 0x4A, 0x4B, {0x4E, 1, 0x00FF, 0x0041}, {0x4D, 1, 0x00FF, 0x0002}, nullptr},
+  {"ADT7516", "TEMP", 0x48, 0x48, {0x4E, 1, 0x00FF, 0x0041, true}, {0x4D, 1, 0x00FF, 0x0003, true}, nullptr},
+  {"ADT7516", "TEMP", 0x4A, 0x4B, {0x4E, 1, 0x00FF, 0x0041, true}, {0x4D, 1, 0x00FF, 0x0003, true}, nullptr},
+  {"ADT7517", "TEMP", 0x48, 0x48, {0x4E, 1, 0x00FF, 0x0041, true}, {0x4D, 1, 0x00FF, 0x0007, true}, nullptr},
+  {"ADT7517", "TEMP", 0x4A, 0x4B, {0x4E, 1, 0x00FF, 0x0041, true}, {0x4D, 1, 0x00FF, 0x0007, true}, nullptr},
+  {"ADT7519", "TEMP", 0x48, 0x48, {0x4E, 1, 0x00FF, 0x0041, true}, {0x4D, 1, 0x00FF, 0x000B, true}, nullptr},
+  {"ADT7519", "TEMP", 0x4A, 0x4B, {0x4E, 1, 0x00FF, 0x0041, true}, {0x4D, 1, 0x00FF, 0x000B, true}, nullptr},
+  {"HDC100x", "HUMID", 0x40, 0x43, {0xFE, 2, 0xFFFF, 0x5449}, {0xFF, 2, 0xFFFF, 0x1000}, nullptr},
+  {"TMP006x", "TEMP", 0x40, 0x47, {0xFE, 2, 0xFFFF, 0x5449}, {0xFF, 2, 0xFFFF, 0x0067}, nullptr},
+  // Both optical sensors at 0x29 accept command type 01 for register selection.
+  {"TCS34725", "COLOR", 0x29, 0x29, {0xB2, 1, 0x00FF, 0x0044}, {}, nullptr},
+  {"TSL2591", "LIGHT", 0x29, 0x29, {0xB2, 1, 0x00FF, 0x0050}, {}, nullptr},
 };
 
 bool matchesIdRegister(uint8_t address7bit, const IdRegisterCheck &check) {
@@ -642,7 +677,7 @@ bool matchesIdRegister(uint8_t address7bit, const IdRegisterCheck &check) {
     return true;
   }
   uint8_t bytes[2] = {};
-  if (!readRegisterBytes(address7bit, check.address, bytes, check.size_bytes)) {
+  if (!readRegisterBytes(address7bit, check.address, bytes, check.size_bytes, check.stopAfterPointer)) {
     return false;
   }
   const uint16_t value = check.size_bytes == 1 ? bytes[0] : registerWord(bytes[0], bytes[1]);
