@@ -671,6 +671,28 @@ Select register `0x3E`, issue STOP, then read one byte and compare the documente
 
 At `0x4C`, use SMBus Read Byte to require `0x47` from `0xFE` and `0x01` from `0xFF`. The two manufacturers document the same pair for G781 and SS8018, so the tester displays `G781/8018`. [GMT G781](https://mobilluk.com.ua/wp-content/uploads/2024/09/G781.pdf), [Silicon Standard SS8018](https://dtsheet.com/doc/709626/ssc-ss8018tr)
 
+### TI charger and NXP PF3000 power management IC
+
+| OLED label | 7-bit I2C address | Identification probe | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `BQ25720` | `0x09` | SMBus Read Word at `0xFE` and `0xFF` must yield manufacturer ID `0x0040` and device ID `0x00E1`. The words arrive least significant byte first. TI documents `0x00E1` for this part. | [BQ25720](https://www.ti.com/lit/ds/symlink/bq25720.pdf) |
+| `PF3000` | `0x08–0x0F` | Read `0x00` and require family nibble `3` and device nibble `0`. The address may be programmed. The common hard-wired ID identifies the PF3000 family across catalog ordering codes and OTP presets. | [PF3000](https://www.nxp.com/docs/en/data-sheet/PF3000.pdf) |
+
+### Infineon regulator and onsemi power monitor
+
+| OLED label | 7-bit I2C address | Identification probe | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `IR38164` | `0x40–0x4F` with the default PMBus base and strap offsets | PMBus Block Read command `0xAD` expects count `1` and device ID `0x6D`. The separate raw I2C interface at default-base addresses `0x10–0x1F` uses a different register interface. | [IR38164](https://www.infineon.com/assets/row/public/documents/24/49/infineon-ir38164m-ds-en.pdf) |
+| `NCP45495` | `0x34–0x37` | Read `0x00` and `0x01` with repeated START and require vendor ID `0x4F` and device ID `0x2D`. | [NCP45495](https://www.onsemi.com/pdf/datasheet/ncp45495-d.pdf) |
+
+### onsemi NCP63xx buck regulators
+
+| OLED label | 7-bit I2C address | Identification probe | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `NCP6335x` | `0x10`, `0x14`, `0x18`, `0x1C` | Require `0x10` in product ID register `0x03`. NCP6335 and NCP6335G share this ID and address set. | [NCP6335](https://media.digikey.com/pdf/Data%20Sheets/ON%20Semiconductor%20PDFs/NCP6335.pdf), [NCP6335G](https://www.onsemi.com/download/data-sheet/pdf/ncp6335g-d.pdf) |
+| `NCP6336BS` | `0x1C` | Require production product ID `0x1F` in `0x03` and feature ID `0x08` or `0x09` in `0x05`, as documented for the two default configurations. | [NCP6336BS](https://datasheet.ersaelectronics.com/static/datasheets/onsemi/onsemi-ncp6336bsnfcct1g.pdf) |
+| `NCP6343` | `0x10`, `0x14`, `0x18`, `0x1C` | Require product ID `0x12` from `0x03` and a zero upper nibble in the feature ID at `0x05`. | [NCP6343](https://www.onsemi.com/download/data-sheet/pdf/ncp6343-d.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
