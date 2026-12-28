@@ -358,6 +358,36 @@ These Microchip and SMSC devices share the 7-bit address `0x28`. Read the manufa
 | `CAP1293` | `0x28` | `0x6F` | [Microchip CAP1293](https://ww1.microchip.com/downloads/aemDocuments/documents/OTH/ProductDocuments/DataSheets/00001566B.pdf) |
 | `CAP1296` | `0x28` | `0x69` | [Microchip CAP1296](https://ww1.microchip.com/downloads/aemDocuments/documents/OTH/ProductDocuments/DataSheets/00001569B.pdf) |
 
+### Additional temperature and fan controllers
+
+| Firmware label | I²C address | Sequence | Manufacturer datasheet |
+|---|---|---|---|
+| `LM73` | `0x48–0x4A`, `0x4C–0x4E` | Read two bytes from `0x07` with a repeated START and require `01 90`. The two address groups correspond to LM73-0 and LM73-1. | [TI LM73](https://www.ti.com/lit/ds/symlink/lm73.pdf) |
+| `LM86` | `0x4C` | Read manufacturer byte `0xFE → 0x01` and documented die revision `0xFF → 0x11` with repeated START. | [TI LM86](https://www.ti.com/lit/ds/symlink/lm86.pdf) |
+| `LM90` | `0x4C` | Read manufacturer byte `0xFE → 0x01` and documented die revision `0xFF → 0x21` with repeated START. | [TI LM90](https://www.ti.com/lit/ds/symlink/lm90.pdf) |
+| `LM89/99` | `0x4C–0x4D` | Read manufacturer byte `0xFE → 0x01`. Require `0xFF → 0x31` at `0x4C` or `0x34` at `0x4D` for the shared signatures. The LM89-1D revision `0x35` at `0x4D` also displays under this family. | [TI LM89](https://www.ti.com/lit/ds/symlink/lm89.pdf) · [TI LM99](https://www.ti.com/lit/ds/symlink/lm99.pdf) |
+| `AMC6821` | `0x18–0x1A`, `0x2C–0x2E`, `0x4C–0x4E` | Read company byte `0x3E → 0x49` and device byte `0x3D → 0x21`. Each probe uses the documented Send Byte to select the pointer, then Receive Byte to fetch the ID. | [TI AMC6821](https://www.ti.com/lit/ds/symlink/amc6821.pdf) |
+| `ADT7421` | `0x4C–0x4D` | Read manufacturer byte `0xFE → 0x41` and device byte `0x3D → 0x21`. End each pointer write with STOP before reading. | [onsemi ADT7421](https://www.onsemi.com/download/data-sheet/pdf/adt7421-d.pdf) |
+| `ADT ID27` | `0x2C–0x2E` | Read company byte `0x3E → 0x41` and device byte `0x3D → 0x27` with repeated START. ADT7460 and ADT7463 share the signature. | [onsemi ADT7460](https://media.digikey.com/pdf/data%20sheets/on%20semiconductor%20pdfs/adt7460.pdf) · [onsemi ADT7463](https://www.onsemi.com/download/data-sheet/pdf/adt7463-d.pdf) |
+| `ADT7466` | `0x4C` | Read company byte `0x3E → 0x41` and device byte `0x3D → 0x66` with repeated START. The register table documents ID reset values, and the tester only reads them. | [onsemi ADT7466](https://www.onsemi.com/download/data-sheet/pdf/adt7466-d.pdf) |
+| `ADT ID68` | `0x2E` | Read company byte `0x3E → 0x41` and device byte `0x3D → 0x68` with repeated START. ADT7467 and ADT7468 share the signature. | [onsemi ADT7467](https://www.onsemi.com/download/data-sheet/pdf/adt7467-d.pdf) · [onsemi ADT7468](https://www.onsemi.com/download/data-sheet/pdf/adt7468-d.pdf) |
+| `ADT7481` | `0x4B–0x4C` | Read manufacturer byte `0x3E → 0x41` and device byte `0x3D → 0x81` per the onsemi register map. End each pointer write with STOP before reading. | [onsemi ADT7481](https://www.farnell.com/datasheets/2337893.pdf) |
+
+Hardware validation is pending for these probes.
+
+### Optical part IDs at `0x52`
+
+Select register `0x06`, issue a repeated START, and read one byte. Compare the full value because the upper nibble alone is shared across more models.
+
+| Firmware label | I²C address | ID byte and coverage | Manufacturer documentation |
+|---|---|---|---|
+| `OPT IDC2` | `0x52` | `0xC2` is shared by APDS-9151 and APDS-9253-001. | [Broadcom APDS-9151](https://cdn.sparkfun.com/assets/b/c/5/2/7/APDS-9151_Datasheet.pdf) · [Broadcom APDS-9253-001](https://docs.broadcom.com/doc/APDS-9253-001-DS) |
+| `OPT IDB5` | `0x52` | `0xB5` is shared by APDS-9251-001 and revised APDS-9250. | [Broadcom APDS-9251-001](https://docs.rs-online.com/c3d4/0900766b8170a447.pdf) · [Broadcom APDS-9250](https://docs.broadcom.com/doc/APDS-9250-Digital-RGB-IR-Ambient-Light-Sensor-DS) |
+| `APDS9250` | `0x52` | `0xB2` is documented for the earlier APDS-9250. | [Broadcom change notice](https://www.allelcoelec.com/datasheets.cd/apds-9250.pdf#page=2) |
+| `APDS9306` | `0x52` | `0xB1` for APDS-9306 or `0xB3` for APDS-9306-065. | [Broadcom APDS-9306/065](https://docs.broadcom.com/doc/AV02-4755EN) |
+
+Hardware validation is pending for these probes.
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
