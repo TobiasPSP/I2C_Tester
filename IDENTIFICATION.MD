@@ -936,6 +936,19 @@ All four probes use repeated START.
 
 MAX14663 has two documented one-byte IDs of `0x18` at register `0x00`, at cable detector address `0x28` and charger address `0x25`. The charger address overlaps PCF8574 and the fuel gauge address `0x36` uses a different register map. Automatic probing is deferred until the register-read framing at `0x28` is confirmed by a manufacturer source. [MAX14663](https://www.analog.com/media/en/technical-documentation/data-sheets/max14663.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf)
 
+### Wolfson audio converters
+
+Implemented probes use repeated START and read the high byte first.
+
+| Device | I²C address | Verification sequence | Primary sources |
+| --- | --- | --- | --- |
+| `WM852x/3` | `0x1A-0x1B` | Read register `0x00` and require `85 23`. WM8523 and WM8533 share this ID and these addresses. | [WM8523](https://statics.cirrus.com/pubs/proDatasheet/WM8523_v4.3.pdf), [WM8533](https://d3uzseaevmutz1.cloudfront.net/pubs/proDatasheet/WM8533_v4.0.pdf) |
+| `WM8523` | `0x1E-0x1F` | Read register `0x00` and require `85 23`. These additional strap addresses are documented for WM8523. | [WM8523](https://statics.cirrus.com/pubs/proDatasheet/WM8523_v4.3.pdf) |
+| `WM859x` | `0x1A-0x1B` | Read `0x00` and accept `85 93` or `85 94`. The ID descriptions distinguish WM8593 and WM8594, but the WM8593 register-map summary lists `0x8594`. The tester reports the family. The datasheets list the write-address bytes as `0x34/0x36`. | [WM8593](https://datasheet.octopart.com/WM8593SEFT/V-Wolfson-datasheet-12520482.pdf), [WM8594](https://www.electronics-diodes.com/files/7c/wm8594seft-rv.pdf) |
+| `WM8961` | `0x4A` | Read `0x0F` and require `18 01`. The selector is followed by repeated START, with no reset data written. | [WM8961](https://www.mouser.com/datasheet/2/76/wm8961-1160058.pdf#page=112) |
+| `WM8805` | `0x3A-0x3B` | The datasheet provides a device ID across `0x00` and `0x01`. The generic probe is deferred because both strap addresses overlap PCF8574A and the register selector can change its outputs. | [WM8805](https://www.cirrus.com/docs/ds/wm8805-datasheet.pdf), [PCF8574A](https://www.ti.com/lit/ds/symlink/pcf8574a.pdf) |
+| `WM8599` | `0x34 (catalog)` | The manufacturer product flyer identifies the part, but a manufacturer register map and read transaction could not be verified. | [WM8599](https://dtsheet.com/doc/1466114/wm8594-product-flyer) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
