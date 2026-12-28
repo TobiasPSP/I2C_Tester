@@ -949,6 +949,17 @@ Implemented probes use repeated START and read the high byte first.
 | `WM8805` | `0x3A-0x3B` | The datasheet provides a device ID across `0x00` and `0x01`. The generic probe is deferred because both strap addresses overlap PCF8574A and the register selector can change its outputs. | [WM8805](https://www.cirrus.com/docs/ds/wm8805-datasheet.pdf), [PCF8574A](https://www.ti.com/lit/ds/symlink/pcf8574a.pdf) |
 | `WM8599` | `0x34 (catalog)` | The manufacturer product flyer identifies the part, but a manufacturer register map and read transaction could not be verified. | [WM8599](https://dtsheet.com/doc/1466114/wm8594-product-flyer) |
 
+### SG Micro load switches, flash drivers and converters
+
+| Device | I²C address | Verification sequence | Primary sources |
+| --- | --- | --- | --- |
+| `SGM25062` | `0x18-0x19` | Read CHIPID `0x00 = 0x32` with repeated START. | [SGM25062](https://www.sg-micro.com/rect/assets/65c71d70-f1f9-435d-8b5c-922ed888323c/SGM25062.pdf) |
+| `SGM25063` | `0x64` | Read CHIPID `0x00 = 0x42` with repeated START. | [SGM25063](https://www.sg-micro.de/rect/assets/ed63f2e2-0771-422a-81ed-d311ce4d0d44/SGM25063.pdf) |
+| `SGM37863x` | `0x64` | Read `0x06 = 0x21` with repeated START. SGM37863 and SGM37863A share the model bits and documented revision. | [SGM37863](https://www.sg-micro.com/rect/assets/c5b5a2f0-137a-4ec6-b317-f9879d9528b0/SGM37863.pdf), [SGM37863A](https://www.sg-micro.com/rect/assets/91f88fb4-3b47-466c-94ca-c2fa5622631b/SGM37863A.pdf) |
+| `SGM31180` | `0x20-0x23` | DEVICE_ID at `0x5C` is `0x33`. The probe is deferred because selecting a register can change PCF8574 outputs on every catalog address. | [SGM31180](https://www.sg-micro.com/rect/assets/46a0bc7f-6c66-45ad-90c3-12a8da2ed083/SGM31180.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
+| `SGM41603` | `0x68` | The datasheet marks the `0x11 = 0x03` device ID byte writable. A reset-state byte at a heavily shared address is insufficient for a generic identification. | [SGM41603](https://www.sg-micro.com/rect/assets/00a522f3-865a-412c-aa33-1e59525a1ded/SGM41603.pdf) |
+| `SGM41603A/B` | `0x68-0x69 (catalog)` | Both list `0x09` at `0x14`. The A datasheet marks the ID byte writable. The shared reset value alone is insufficient to identify this family at common IMU and RTC addresses. | [SGM41603A](https://www.sg-micro.com/rect/assets/fd2f2fde-6cf3-41b3-8b46-be0672a0a65d/SGM41603A.pdf), [SGM41603B](https://www.sg-micro.com/rect/assets/e6c0d585-4a63-463d-9e98-1c6c69abe4fd/SGM41603B.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
