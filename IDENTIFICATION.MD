@@ -806,6 +806,14 @@ At either strap address, read each 16-bit ID with a repeated START and the most 
 | `TI LC3054` | `0x2A`, `0x2B` | `0x3054` for FDC2112/FDC2114 and LDC1312/LDC1314, including the documented Q1 variants. | [FDC211x](https://www.ti.com/lit/ds/symlink/fdc2214.pdf#page=38), [FDC211x-Q1](https://www.ti.com/lit/ds/symlink/fdc2214-q1.pdf), [LDC131x](https://www.ti.com/lit/ds/symlink/ldc1314.pdf#page=30), [LDC131x-Q1](https://www.ti.com/lit/ds/symlink/ldc1314-q1.pdf#page=38) |
 | `TI LC3055` | `0x2A`, `0x2B` | `0x3055` for FDC2212/FDC2214 and LDC1612/LDC1614, including the documented Q1 variants. | [FDC221x](https://www.ti.com/lit/ds/symlink/fdc2214.pdf#page=38), [FDC221x-Q1](https://www.ti.com/lit/ds/symlink/fdc2214-q1.pdf), [LDC161x](https://www.ti.com/lit/ds/symlink/ldc1614.pdf#page=33), [LDC161x-Q1](https://www.ti.com/lit/ds/symlink/ldc1614-q1.pdf#page=39) |
 
+### TDK InvenSense ICM-20948
+
+| Device | 7-bit address | Probe | Manufacturer sources |
+| --- | --- | --- | --- |
+| `ICM-20948` | `0x68`, `0x69` | Read `REG_BANK_SEL` at `0x7F` and require bits 5:4 to be zero. In user bank 0, read `WHO_AM_I` at `0x00` and require `0xEA`. Both reads use repeated START. The scan leaves the bank unchanged, so a device already in another bank can be missed. | [TDK ICM-20948, Sections 6.3, 8.1 and 8.65](https://invensense.tdk.com/wp-content/uploads/2021/07/DS-000189-ICM-20948-v1.4.pdf#page=36) |
+
+Use a breakout with onboard 3.3 V I2C level shifting. The bare chip's VDDIO operating range is 1.71–1.95 V. [TDK electrical specifications](https://invensense.tdk.com/wp-content/uploads/2021/07/DS-000189-ICM-20948-v1.4.pdf), [Adafruit level-shifted breakout](https://www.adafruit.com/product/4554), [SparkFun level-shifted breakout](https://learn.sparkfun.com/tutorials/sparkfun-9dof-imu-icm-20948-breakout-hookup-guide)
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
