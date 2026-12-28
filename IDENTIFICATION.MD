@@ -968,6 +968,13 @@ Implemented probes use repeated START and read the high byte first.
 
 **Si470x.** Read 14 bytes directly at `0x10`. The two-wire read starts at `0x0A` and wraps from `0x0F` to `0x00`. The final two bytes must be `12 42` (part field `1`, manufacturer field `0x242`). Si4700, Si4701, Si4702, Si4703, Si4708 and Si4709 share this footprint in two-wire mode. [SI4700 SI4701](https://media.digikey.com/pdf/Data%20Sheets/Silicon%20Laboratories%20PDFs/SI4700-B15.pdf), [SI4702 SI4703](https://download.mikroe.com/documents/datasheets/Si4703_datasheet.pdf), [SI4708 SI4709](https://datasheet.lcsc.com/datasheet/pdf/5747028f45c85c9ea1e32012d10c6642.pdf)
 
+### Diodes Incorporated MIPI and USB interfaces
+
+| Device | I²C address | Verification sequence | Primary sources |
+| --- | --- | --- | --- |
+| `PI2MEQX25x` | `0x6C` | Read `0x00 = 0x05` and `0x01 = 0x00` with repeated START. PI2MEQX2503 and PI2MEQX2505 share the model and version footprint. | [PI2MEQX2503](https://www.diodes.com/datasheet/download/PI2MEQX2503.pdf), [PI2MEQX2505](https://www.diodes.com/datasheet/download/PI2MEQX2505.pdf) |
+| `PI5USB30216` | `0x1D` | Read just the first byte directly and require `0x20`. Both C and D return their ID first and share this value. Reading one byte avoids the clear-on-read interrupt register. Skip the `0x3D` strap because a direct read can clear a PCF8574A interrupt and its port value could mimic the ID. | [PI5USB30216C](https://www.diodes.com/datasheet/download/PI5USB30216C.pdf), [PI5USB30216D](https://www.diodes.com/datasheet/download/PI5USB30216D.pdf), [Diodes application note](https://www.diodes.com/assets/Part-Support-Files/PI5USB30216D/PI5USB30216D_App_Info_Rev.1.1.pdf#page=3), [PCF8574A](https://www.ti.com/lit/ds/symlink/pcf8574a.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.

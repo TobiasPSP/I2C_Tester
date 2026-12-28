@@ -970,6 +970,7 @@ constexpr DeviceId deviceIds[] = {
   {"TAS57xx", "AUDIO", 0x34, 0x34, {0x01, 1, 0x00FF, 0x0070}, {}, nullptr},
   {"TAS57xx", "AUDIO", 0x36, 0x36, {0x01, 1, 0x00FF, 0x0070}, {}, nullptr},
   {"TPS65680", "DISPLAY", 0x42, 0x43, {0xF0, 1, 0x00FF, 0x0065}, {}, nullptr},
+  {"PI2MEQX25x", "VIDEO", 0x6C, 0x6C, {0x00, 1, 0x00FF, 0x0005}, {0x01, 1, 0x00FF, 0x0000}, nullptr},
   {"SGM31360", "LED", 0x30, 0x33, {0x5C, 1, 0x00FF, 0x0030}, {}, nullptr},
   {"SGM516/524", "ADC", 0x48, 0x4B, {0x05, 2, 0xFFFF, 0x0280}, {}, nullptr},
   {"SGM25062", "SWITCH", 0x18, 0x19, {0x00, 1, 0x00FF, 0x0032}, {}, nullptr},
@@ -1153,6 +1154,13 @@ const char *identifyAdsConverter(uint8_t address7bit) {
 const char *identifyDevice(uint8_t address7bit, const char *&purpose, const char *&verification) {
   purpose = nullptr;
   verification = nullptr;
+  // The PI5USB30216C/D returns DEVICE_ID first without a pointer write.
+  if (address7bit == 0x1D && Wire.requestFrom(address7bit, size_t(1), true) == 1 &&
+      Wire.read() == 0x20) {
+    Serial.println("0x1D: PI5USB30216C/D device ID matches.");
+    purpose = "USB";
+    return "PI5USB30216";
+  }
   // Si470x reads start at 0x0A and wrap to 0x00 after six 16-bit registers.
   // Read before pointer-based probes, whose selector would be write data here.
   constexpr size_t si470xIdOffset_bytes = 12;
