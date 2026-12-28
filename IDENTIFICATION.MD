@@ -880,6 +880,17 @@ The listed Maxim parts require a breakout that provides the chip's supply rails 
 
 The LDC2112 and LDC2114 require a 1.8 V rail and a breakout with 3.3 V bus translation. The LDC3114 supports a 3.3 V bus and still requires its specified 1.8 V supply. [TI LDC2114 EVM level shifter](https://www.ti.com/lit/ug/snou144/snou144.pdf#page=45), [TI LDC3114](https://www.ti.com/product/LDC3114)
 
+### Micrel and Microchip Ethernet switches
+
+These probes use the fixed `0x5F` address in I2C target mode. They read register `0x00` and the upper nibble of `0x01` with repeated START, leaving the revision and start-switch bits out of the comparison. The switch must already be strapped for I2C target operation.
+
+| OLED label | Register `0x00` | `0x01[7:4]` | Devices and sources |
+| --- | --- | --- | --- |
+| `KSZ886/73` | `0x88` | `0x3` | Shared by the KSZ8863 and KSZ8873. [Microchip KSZ8863](https://ww1.microchip.com/downloads/en/DeviceDoc/KSZ8863MLL-FLL-RLL-Data-Sheet-00002335C.pdf#page=41), [Microchip KSZ8873](https://ww1.microchip.com/downloads/aemDocuments/documents/UNG/ProductDocuments/DataSheets/KSZ8873MLL-FLL-RLL-Data-Sheet-00002348B.pdf#page=43) |
+| `KSZ8893M` | `0x88` | `0x2` | KSZ8893 M-series, including MQL and MBL. [Microchip KSZ8893MQL/MBL](https://ww1.microchip.com/downloads/en/DeviceDoc/KSZ8893MQL-MBL-Data-Sheet-DS00002897A.pdf#page=52) |
+| `KSZ8893F` | `0x88` | `0xA` | KSZ8893FQL/FQLI. [Microchip KSZ8893FQL](https://ww1.microchip.com/downloads/en/DeviceDoc/KSZ8893FQL-Single-Chip-3-Port-Switch-with-Fiber-Support-DS00003038B.pdf#page=51) |
+| `KS8993x` | `0x93` | `0x0` | Shared by the KS8993F/FL and KSZ8993M. [Micrel KS8993F/FL](https://ww1.microchip.com/downloads/en/DeviceDoc/KS8993F_FL_DS.pdf#page=51), [Microchip KSZ8993M](https://ww1.microchip.com/downloads/en/DeviceDoc/KSZ8993M-Integrated-3-Port-10-100-Managed-Switch-with-PHYs-DS00003066A.pdf#page=37) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
