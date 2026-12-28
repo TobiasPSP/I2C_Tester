@@ -581,6 +581,10 @@ bool matchesIdRegister(uint8_t address7bit, const IdRegisterCheck &check);
 // Source and model-specific caveats are listed in IDENTIFICATION.MD.
 // Multi-byte match values below are written in wire order.
 constexpr DeviceId deviceIds[] = {
+  {"MAX14640", "USB", 0x35, 0x35, {0x00, 1, 0x00F0, 0x0010}, {}, nullptr},
+  {"MAX14651", "USB", 0x15, 0x15, {0x00, 1, 0x00F0, 0x0020}, {}, nullptr},
+  {"MAX20361", "POWER", 0x15, 0x15, {0x00, 1, 0x00FF, 0x0011}, {}, nullptr},
+  {"MAX77932C", "POWER", 0x68, 0x68, {0x16, 1, 0x00FF, 0x0060}, {0x15, 1, 0x00F0, 0x0080}, nullptr},
   // Check NCP6922C before other probes can read its clear-on-read interrupt registers.
   {"NCP6922C", "POWER", 0x14, 0x14, {0x11, 2, 0xFFFF, 0x0C3B}, {}, nullptr},
   {"NCP6922C", "POWER", 0x18, 0x18, {0x11, 2, 0xFFFF, 0x0C3C}, {}, nullptr},

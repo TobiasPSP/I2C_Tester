@@ -922,6 +922,19 @@ These probes use the fixed `0x5F` address in I2C target mode. They read register
 
 The MAX11301 and MAX11312 return the same read-only ID `0x1424` from register `0x00`, most significant byte first. Their 7-bit addresses span `0x38-0x3F`. The generic scan defers the probe because a PCF8574A at any of those addresses can treat the register selector as new output data. [MAX11301](https://www.analog.com/media/en/technical-documentation/data-sheets/max11301.pdf), [MAX11312](https://www.analog.com/media/en/technical-documentation/data-sheets/max11312.pdf), [PCF8574A](https://www.ti.com/lit/ds/symlink/pcf8574a.pdf)
 
+### Maxim USB and power-management devices
+
+All four probes use repeated START.
+
+| Device | I²C address | Verification sequence | Primary sources |
+| --- | --- | --- | --- |
+| `MAX14640` | `0x35` | Read model nibble `0x00[7:4] = 1`. The low nibble is revision. | [Analog Devices datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX14640-MAX14651.pdf) |
+| `MAX14651` | `0x15` | Read model nibble `0x00[7:4] = 2`. The low nibble is revision. | [Analog Devices datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX14640-MAX14651.pdf) |
+| `MAX20361` | `0x15` | Read `0x00 = 0x11`. The probe uses both model and documented revision to distinguish it on the shared address. | [Analog Devices datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/max20361.pdf) |
+| `MAX77932C` | `0x68` | Read `0x16 = 0x60` and OTP version `0x15[7:4] = 8`. The probe covers the documented C suffix and OTP version. | [Analog Devices datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX77932C.pdf) |
+
+MAX14663 has two documented one-byte IDs of `0x18` at register `0x00`, at cable detector address `0x28` and charger address `0x25`. The charger address overlaps PCF8574 and the fuel gauge address `0x36` uses a different register map. Automatic probing is deferred until the register-read framing at `0x28` is confirmed by a manufacturer source. [MAX14663](https://www.analog.com/media/en/technical-documentation/data-sheets/max14663.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf)
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
