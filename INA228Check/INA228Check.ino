@@ -743,6 +743,9 @@ constexpr DeviceId deviceIds[] = {
   {"LTR IDB1", "LIGHT", 0x53, 0x53, {0x06, 1, 0x00FF, 0x00B1}, {}, nullptr},
   {"LTR381x", "RGB", 0x53, 0x53, {0x06, 1, 0x00FF, 0x00C2}, {}, nullptr},
   {"LTR390", "UV", 0x53, 0x53, {0x06, 1, 0x00FF, 0x00B2}, {}, nullptr},
+  {"ADL5308", "LOG AMP", 0x6C, 0x6C, {0x01, 1, 0x00FF, 0x006D}, {}, nullptr},
+  {"CAP1014", "TOUCH", 0x28, 0x28, {0xFD, 1, 0x00FF, 0x002D}, {0x08, 1, 0x00FF, 0x005D}, nullptr},
+  {"CAP1014", "TOUCH", 0x2C, 0x2C, {0xFD, 1, 0x00FF, 0x002D}, {0x08, 1, 0x00FF, 0x005D}, nullptr},
   {"ADN4604", "XPOINT", 0x48, 0x4B, {0xFF, 1, 0x00FF, 0x0004}, {}, nullptr},
   {"ADN4612", "XPOINT", 0x44, 0x47, {0xFF, 1, 0x00FF, 0x0012}, {}, nullptr},
   {"ADAU7118", "AUDIO", 0x14, 0x17, {0x00, 1, 0x00FF, 0x0041}, {0x01, 1, 0x00FF, 0x0071}, nullptr, {0x02, 1, 0x00FF, 0x0018}},
@@ -850,6 +853,40 @@ bool matchesIdRegister(uint8_t address7bit, const IdRegisterCheck &check) {
   return (value & check.mask) == check.expected;
 }
 
+bool matchesBmi160Clock(uint8_t address7bit) {
+  constexpr uint8_t sensorTimeRegister = 0x18;
+  constexpr uint32_t sensorTimeMask = 0xFFFFFF;
+  constexpr uint32_t sampleInterval_us = 2000;
+  constexpr uint32_t minTick_us = 25;
+  constexpr uint32_t maxTick_us = 60;
+  uint8_t sample[3];
+  uint32_t previous_ticks = 0;
+  uint32_t previous_us = 0;
+
+  // Allow one extra sample in case a low-byte rollover straddles a read.
+  for (uint8_t index = 0; index < 3; ++index) {
+    const uint32_t started_us = micros();
+    if (!readRegisterBytes(address7bit, sensorTimeRegister, sample, sizeof(sample))) {
+      return false;
+    }
+    const uint32_t ticks = uint32_t(sample[0]) | (uint32_t(sample[1]) << 8) |
+                           (uint32_t(sample[2]) << 16);
+    const uint32_t elapsed_us = started_us - previous_us;
+    const uint32_t delta_ticks = (ticks - previous_ticks) & sensorTimeMask;
+    if (index != 0 && delta_ticks != 0 &&
+        delta_ticks >= elapsed_us / maxTick_us &&
+        delta_ticks <= elapsed_us / minTick_us) {
+      return true;
+    }
+    previous_ticks = ticks;
+    previous_us = started_us;
+    if (index < 2) {
+      delayMicroseconds(sampleInterval_us);
+    }
+  }
+  return false;
+}
+
 // TI ADS101x and ADS111x datasheets, register maps and single-shot mode.
 constexpr uint8_t adsConversionRegister = 0x00;
 constexpr uint8_t adsConfigRegister = 0x01;
@@ -949,6 +986,26 @@ const char *identifyDevice(uint8_t address7bit, const char *&purpose, const char
     }
     purpose = device.purpose;
     return device.label;
+  }
+  if ((address7bit == 0x68 || address7bit == 0x69) &&
+      matchesIdRegister(address7bit, {0x00, 1, 0x00FF, 0x00D1}) &&
+      matchesBmi160Clock(address7bit)) {
+    Serial.printf("0x%02X: BMI160 chip ID and sensor clock match.\n", unsigned(address7bit));
+    purpose = "IMU";
+    return "BMI160";
+  }
+  // The BOS19xx power-on read selector already points to CHIP_ID.
+  if (address7bit == 0x44 && Wire.requestFrom(address7bit, size_t(2), true) == 2) {
+    const uint8_t high = Wire.read();
+    const uint8_t low = Wire.read();
+    const uint16_t id = registerWord(high, low);
+    const uint8_t revision = id >> 12;
+    const uint16_t model = id & 0x0FFF;
+    if (revision >= 1 && revision <= 3 && (model == 0x781 || model == 0x78B)) {
+      Serial.printf("0x%02X: BOS19xx chip ID 0x%04X.\n", unsigned(address7bit), unsigned(id));
+      purpose = "HAPTIC";
+      return model == 0x781 ? "BOS1921" : "BOS1931";
+    }
   }
   const char *ads = identifyAdsConverter(address7bit);
   if (strcmp(ads, "UNKNOWN") != 0) {

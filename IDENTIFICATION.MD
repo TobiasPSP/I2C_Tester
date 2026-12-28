@@ -551,6 +551,25 @@ The AD7143 and AD7147-1 use the two-byte pointer `00 17` to read the device ID, 
 | AW86017 | `0x0C–0x0F` | IC_INFO is `0x03` in the advanced-mode register map. Automatic identification is deferred because the documented normal-mode read is an unaddressed DAC read, and accessing the indexed ID requires changing modes. | [AW86017](https://atta.szlcsc.com/upload/public/pdf/source/20251201/60943D868D84F57BD83F9A1E3AFA3C16.pdf) |
 | AW20036, AW20054, AW20072, AW20108 | `0x38–0x3B` | These models share page-zero ID `0x18` at register `0x00`. Automatic identification is deferred because the register selector can change PCF8574A outputs at all four addresses. | [AW20036](https://doc.awinic.com/doc/20230609wm/d0f7b8cc-f93b-4197-a872-2dbbb1075eaa.pdf), [AW20054](https://uploadcdn.oneyac.com/upload/document/1656576950843_9411.pdf), [AW20072](https://uploadcdn.oneyac.com/attachments/files/brand_pdf/awinic/DB/01/AW20072QNR.pdf), [AW20108](https://uploadcdn.oneyac.com/attachments/files/brand_pdf/awinic/78/9B/Awinic-AW20108QNR.pdf) |
 
+### Logarithmic converter and SMSC touch controller
+
+| OLED label | 7-bit I2C address | Identification probe | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `ADL5308` | `0x6C` | Read register `0x01` and require chip ID `0x6D`. | [ADL5308](https://www.analog.com/media/en/technical-documentation/data-sheets/adl5308.pdf) |
+| `CAP1014` | `0x28`, `0x2C` | Use SMBus Read Byte to check product ID `0x2D` at `0xFD` and vendor ID `0x5D` at `0x08`. | [SMSC CAP1014 datasheet](https://dtsheet.com/doc/707811/smsc-cap1014), [Microchip ordering data](https://ww1.microchip.com/downloads/en/DeviceDoc/1014db.pdf) |
+
+### Bosch BMI160
+
+At `0x68` or `0x69`, require chip ID `0xD1` from register `0x00`. Confirm that the little-endian 24-bit sensor clock at `0x18–0x1A` advances over a 2 ms sample interval. Bosch specifies a clock tick near 39 µs in all three power modes. The firmware accepts a wider 25–60 µs window to allow for bus timing and takes a third sample if needed. The advancing clock distinguishes a matching ID byte from static RTC RAM at the same address. No mode or configuration changes are required. [Bosch BMI160 datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi160-ds000.pdf)
+
+### Clock, optical, and haptic ICs
+
+| Model | 7-bit I2C address | Identification or review outcome | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| BOS1921, BOS1931 | `0x44` at power-on | Read two bytes directly in legacy I2C mode. The default `COMM.RDADDR` selects `CHIP_ID` at `0x1E`. Bits 11:0 identify BOS1921 (`0x781`) or BOS1931 (`0x78B`). The upper nibble must be a documented revision from 1 to 3. A changed read selector or dynamic I3C address can prevent detection. The scan does not write COMM or issue a wake command. | [Boréas BOS1921/BOS1931](https://www.mouser.com/datasheet/2/1121/Boreas_02_27_2025_BOS19_Datasheet-3570703.pdf) |
+| AD9528 | `0x54`, `0x55` | Access uses a two-byte register selector. At both addresses a 24XX02-style EEPROM can treat the second selector byte as data. The generic scan skips this probe. | [AD9528](https://www.analog.com/media/en/technical-documentation/data-sheets/ad9528.pdf), [Microchip 24LC02B](https://www.microchip.com/en-us/product/24LC02B) |
+| ADPD4001 | `0x24` at power-on | The low byte of the 16-bit ID at `0x08` is `0xC0`. A PCF8574 at the default address can treat the register selector as new output data. The generic scan skips this probe. | [ADPD4000/ADPD4001](https://www.analog.com/media/en/technical-documentation/data-sheets/adpd4000-4001.pdf), [TI PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
