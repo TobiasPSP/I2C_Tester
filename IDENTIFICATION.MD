@@ -783,6 +783,13 @@ The TUSB422 reports vendor ID `0x0451` and product ID `0x0422`. The scan skips i
 
 The Richtek checks include the published revision nibble to reduce false matches at shared addresses. Other silicon revisions may be missed. I2C traffic to an RT9467 can service its watchdog. [Richtek-authored RT9467 driver](https://github.com/torvalds/linux/blob/master/drivers/power/supply/rt9467-charger.c)
 
+### Wolfson audio devices
+
+| Device | 7-bit address | Probe and disposition | Manufacturer source |
+| --- | --- | --- | --- |
+| `WM ID8990` | `0x1A`, `0x1B` | WM8953 and WM8990 share the same family ID. In two-wire mode, select register `0x00`, issue a repeated START, and require wire bytes `89 90`. The selector is the only byte sent in the write phase. | [Wolfson WM8953, Figure 52 and Chip Reset and ID](https://www.rxelectronics.si/datasheet/d9/wm8953ecs-rv.pdf#page=76), [Wolfson WM8990, Figure 83 and Table 80](https://www.mouser.com/datasheet/2/76/WM8990-13430.pdf#page=127) |
+| WM9093 | `0x6E` (catalog) | Register `0x00` holds chip ID `0x9093`. Deferred for the standard four-wire connection because Wolfson specifies a 1.8–2.7 V control interface and lists 3.3 V as an absolute maximum for SDA and SCL. | [Wolfson WM9093, electrical limits and Table 34](https://www.electronicsdatasheets.com/download/2132.pdf?format=pdf#page=6) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
