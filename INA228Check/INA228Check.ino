@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include <U8g2lib.h>
+#include "AddressCandidates.h"
 
 constexpr int sdaPin = 8;
 constexpr int sclPin = 9;
@@ -423,6 +424,9 @@ void showDisplay(const char *label, bool deviceName, const char *purpose, const 
   oled.drawStr(x, verification != nullptr ? 16 : (purpose == nullptr ? baseline : 21), label);
   if (purpose != nullptr) {
     oled.setFont(verification != nullptr ? u8g2_font_6x10_tf : u8g2_font_logisoso16_tf);
+    if (oled.getStrWidth(purpose) > width) {
+      oled.setFont(u8g2_font_6x10_tf);
+    }
     const int purposeX = (width - oled.getStrWidth(purpose)) / 2;
     oled.drawStr(purposeX, verification != nullptr ? purposeBaseline : 39, purpose);
   }
@@ -1287,6 +1291,37 @@ const char *identifyDevice(uint8_t address7bit, const char *&purpose, const char
   return ads;
 }
 
+void showAddressCandidates(uint8_t address, bool previewOnOled) {
+  const uint32_t first = AddressCatalog::addressOffsets[address];
+  const uint32_t end = AddressCatalog::addressOffsets[address + 1];
+  const uint32_t count = end - first;
+  Serial.printf("0x%02X: %lu address-only candidates (unverified):\n",
+                unsigned(address), static_cast<unsigned long>(count));
+  for (uint32_t index = first; index < end; ++index) {
+    Serial.println(AddressCatalog::names[AddressCatalog::nameIndices[index]]);
+  }
+  if (!previewOnOled || count == 0) {
+    return;
+  }
+
+  constexpr uint32_t maxPreview = 3;
+  for (uint32_t index = first; index < end && index - first < maxPreview; ++index) {
+    const char *name = AddressCatalog::names[AddressCatalog::nameIndices[index]];
+    // At most eight 9 px glyphs fit on the 72 px OLED.
+    char preview[9];
+    if (strlen(name) >= sizeof(preview)) {
+      snprintf(preview, sizeof(preview), "%.7s~", name);
+    } else {
+      snprintf(preview, sizeof(preview), "%s", name);
+    }
+    showDisplay(preview, true, "CANDIDATE");
+    delay(scanAddressDisplay_ms);
+  }
+  char countLabel[8];
+  snprintf(countLabel, sizeof(countLabel), "%lu", static_cast<unsigned long>(count));
+  showDisplay(countLabel, true, "CANDIDATES");
+}
+
 void runTest() {
   ++testRun;
   Serial.printf("Starting scan #%lu.\n", static_cast<unsigned long>(testRun));
@@ -1317,6 +1352,8 @@ void runTest() {
   const char *identification = "UNKNOWN";
   const char *purpose = nullptr;
   const char *verification = nullptr;
+  uint8_t respondingAddresses[sizeof(found)];
+  size_t respondingCount = 0;
   if (foundCount != 0 && beginExternalBus()) {
     for (size_t index = 0; index < foundCount; ++index) {
       const uint8_t address = found[index];
@@ -1326,6 +1363,7 @@ void runTest() {
                       unsigned(address), unsigned(status));
         continue;
       }
+      respondingAddresses[respondingCount++] = address;
       identification = identifyDevice(address, purpose, verification);
       if (strcmp(identification, "UNKNOWN") != 0) {
         break;
@@ -1333,6 +1371,12 @@ void runTest() {
     }
   }
   Serial.printf("Identification: %s.\n", identification);
+  if (strcmp(identification, "UNKNOWN") == 0 && respondingCount != 0) {
+    for (size_t index = 0; index < respondingCount; ++index) {
+      showAddressCandidates(respondingAddresses[index], index == 0);
+    }
+    return;
+  }
   if (purpose != nullptr) {
     Serial.printf("Purpose: %s.\n", purpose);
   }
