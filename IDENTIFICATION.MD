@@ -891,6 +891,15 @@ These probes use the fixed `0x5F` address in I2C target mode. They read register
 | `KSZ8893F` | `0x88` | `0xA` | KSZ8893FQL/FQLI. [Microchip KSZ8893FQL](https://ww1.microchip.com/downloads/en/DeviceDoc/KSZ8893FQL-Single-Chip-3-Port-Switch-with-Fiber-Support-DS00003038B.pdf#page=51) |
 | `KS8993x` | `0x93` | `0x0` | Shared by the KS8993F/FL and KSZ8993M. [Micrel KS8993F/FL](https://ww1.microchip.com/downloads/en/DeviceDoc/KS8993F_FL_DS.pdf#page=51), [Microchip KSZ8993M](https://ww1.microchip.com/downloads/en/DeviceDoc/KSZ8993M-Integrated-3-Port-10-100-Managed-Switch-with-PHYs-DS00003066A.pdf#page=37) |
 
+### USB transceivers and accessory switches
+
+| Device | 7-bit address | Probe and disposition | Manufacturer sources |
+| --- | --- | --- | --- |
+| `PTN5110` | `0x50–0x53` | TCPCI word reads at `0x00` and `0x02`. Require wire bytes `C9 1F` and `10 51` for vendor `0x1FC9` and product `0x5110`. Use a module with a supply input compatible with the tester. | [NXP PTN5110, Tables 6 and 7](https://www.nxp.com/docs/en/data-sheet/PTN5110.pdf#page=15), [SMBus Read Word](https://smbus.org/specs/SMBus_3_3_1_20241020.pdf) |
+| `STOTG04` | `0x2C`, `0x2D` | Read `0x00` and `0x02` as two-byte values, low byte first, for wire bytes `83 04` and `C4 A0`. Send STOP after each index, then issue a separate read as shown in the device protocol. | [ST STOTG04ES, Table 17 and Sections 6.10–6.11](https://www.st.com/resource/en/datasheet/stotg04es.pdf#page=19) |
+| TS3A227E | `0x3B` | TI documents device ID `0x00 = 0x11`. Deferred because selecting the register can change PCF8574A outputs. | [TI TS3A227E](https://www.ti.com/lit/ds/symlink/ts3a227e.pdf), [PCF8574A](https://www.ti.com/lit/ds/symlink/pcf8574a.pdf) |
+| TSU6111, TSU6721 | `0x25` | TI documents device ID `0x01 = 0x0A` for TSU6111 and `0x01 = 0x12` for TSU6721. Both are deferred because selecting the register can change PCF8574 outputs. | [TI TSU6111](https://www.ti.com/lit/ds/symlink/tsu6111.pdf#page=14), [TI TSU6721](https://www.ti.com/lit/ds/symlink/tsu6721.pdf#page=23), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
