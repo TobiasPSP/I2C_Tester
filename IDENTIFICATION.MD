@@ -839,6 +839,15 @@ Use a breakout with onboard 3.3 V I2C level shifting. The bare chip's VDDIO oper
 | `ES9081` | `0x48–0x4B` | Read `0xE1 = 0x73` with repeated START. | [ESS ES9081, Figure 4](https://www.esstech.com/wp-content/uploads/2024/09/ES9081_DS_v0.2.1.pdf#page=11) |
 | `ES9082` | `0x48–0x4B` | Read `0xE1 = 0x70` with repeated START when the device is strapped for I2C software mode. | [ESS ES9082, Table 3 and Figure 5](https://www.esstech.com/wp-content/uploads/2025/08/ES9082_DS_v0.3.0.pdf#page=15) |
 
+### Fintek GPIO and VID controllers
+
+At either strap address, send each index as a separate pointer write ending in STOP, then read one byte with a new START. Require vendor registers `0x5D = 0x19`, `0x5E = 0x34`, and chip ID high byte `0x5A = 0x03`.
+
+| OLED label | 7-bit address | Chip ID low byte at `0x5B` | Manufacturer sources |
+| --- | --- | --- | --- |
+| `F75111` | `0x37`, `0x4E` | `0x00` | [Fintek F75111, Sections 6.2–6.3 and 7.51–7.54](https://www.electronicsdatasheets.com/download/534cf560e34e2406135f4673.pdf?format=pdf#page=39) |
+| `F7512x` | `0x37`, `0x4E` | `0x01` for F75121 and F75122 | [Fintek F75121](https://www.recomb-omsk.ru/published/SC/html/scripts/doc/F75121.pdf#page=38), [Fintek F75122](https://dtsheet.com/doc/637716/fintek-f75122rg) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
