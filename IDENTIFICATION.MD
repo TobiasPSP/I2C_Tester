@@ -482,7 +482,7 @@ Hardware validation is pending for these probes.
 | `ADUX1020` | `0x64` | Read two bytes from `0x08` with repeated START, most significant byte first. Require bits 11:0 to equal `0x3FC`; bits 15:12 report the version. | [Analog Devices ADUX1020](https://www.analog.com/media/en/technical-documentation/data-sheets/ADUX1020.pdf) |
 | `BH1726` | `0x29` | Read `0x12` with repeated START and require part byte `0x72`. The alternate `0x39` address is excluded because selecting a register there can change PCF8574A outputs. | [ROHM BH1726NUC](https://docs.rs-online.com/adfe/0900766b815eddd0.pdf) |
 | `SX9210` | `0x28`, `0x2C` | Read `WHOAMI` at `0xFA` with a repeated START and require `0x20`. Grounding CS2 during reset sets bit 2 of the default address. | [Semtech SX9210](https://www.mouser.com/pdfDocs/Semtech_SX9210_DS.pdf) |
-| `VCNL3030` | `0x40`, `0x41`, `0x51`, `0x60` | Read command `0x0E` with repeated START, low byte first. Require low byte `0x80` and high-byte address bits 5:4 equal to `2`, `3`, `1`, or `0`, respectively. | [Vishay VCNL3030X01](https://www.vishay.com/docs/84960/vcnl3030x01.pdf) |
+| `VCNL30/40` | `0x40`, `0x41`, `0x51`, `0x60` | Read command `0x0E` with repeated START, low byte first. Require low byte `0x80`. The VCNL3030X01 and VCNL4035X01 list address bits 5:4 equal to `2`, `3`, `1`, or `0`, respectively, in their register summaries. Their detailed tables put the address in bits 7:6 instead, so both documented encodings are accepted. VCNL3036X01 uses `0x41` with a zero high nibble. Bits 3:0 are the version. The probe reports the family. | [VCNL3030X01](https://www.vishay.com/docs/84960/vcnl3030x01.pdf), [VCNL3036X01](https://www.vishay.com/docs/84937/vcnl3036x01.pdf), [VCNL4035X01 and ordering variants](https://www.vishay.com/docs/84251/vcnl4035x01.pdf) |
 
 The NOA1305 exposes manufacturer-documented ID bytes `19 05` at `0x08–0x09` and uses fixed address `0x39`. The automatic probe is deferred because selecting a register at that address could change the outputs on a PCF8574A. [onsemi NOA1305](https://www.onsemi.com/download/data-sheet/pdf/noa1305-d.pdf)
 
@@ -600,6 +600,35 @@ The probe reads global identity registers in SMBus target mode at `0x18–0x1F`.
 | --- | --- | --- |
 | `DS250DF810` | Require `0xFE = 0x03`, `0xF0 = 0x32`, and `0xF1 = 0x10`. | [DS250DF810](https://www.ti.com/lit/ds/symlink/ds250df810.pdf) |
 | `DS280DF810` | Require `0xFE = 0x03`, low nibble of `0xEF = 0xC`, `0xF0 = 0x31`, and `0xF1 = 0x13`. | [DS280DF810](https://www.ti.com/lit/ds/symlink/ds280df810.pdf) |
+
+### Dallas and Maxim optical controllers
+
+The listed device ID lives in memory table `0x02`. The datasheets specify password-level read access, with limited alternatives on certain models when a lower password level and a table-access bit are enabled. The generic scan leaves these entries deferred because the same register offset can return unrelated data from the currently selected table, and selecting a table on an unidentified responder can write to another device at that address.
+
+| Model | Table 0x02 register | Device ID | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| DS1863 | `0x86` | `0x63` | [DS1863](https://www.analog.com/media/en/technical-documentation/data-sheets/ds1863.pdf) |
+| DS1865 | `0x86` | `0x65` | [DS1865](https://www.analog.com/media/en/technical-documentation/data-sheets/ds1865.pdf) |
+| DS1873 | `0xCE` | `0x73` | [DS1873](https://www.analog.com/media/en/technical-documentation/data-sheets/ds1873.pdf) |
+| DS1874 | `0xCE` | `0x74` | [DS1874](https://www.analog.com/media/en/technical-documentation/data-sheets/ds1874.pdf) |
+| DS1875 | `0x86` | `0x75` | [DS1875](https://www.analog.com/media/en/technical-documentation/data-sheets/ds1875.pdf) |
+| DS1876 | `0x86` | `0x76` | [DS1876](https://www.analog.com/media/en/technical-documentation/data-sheets/ds1876.pdf) |
+| DS1877 | `0x86` | `0x77` | [DS1877](https://www.analog.com/media/en/technical-documentation/data-sheets/ds1877.pdf) |
+| DS1878 | `0xCE` | `0x78` | [DS1878](https://www.analog.com/media/en/technical-documentation/data-sheets/ds1878.pdf) |
+
+### Additional temperature sensors
+
+| Model | 7-bit I2C address | Identification or review outcome | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `MAX30208` | `0x50–0x53` | Read `0xFF` with repeated START and require the part identifier `0x30`. Registers `0x31–0x36` hold a factory-set unique ID and are not compared. | [MAX30208](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX30208.pdf) |
+| STTS22H | `0x38`, `0x3C`, `0x3E`, `0x3F` | WHOAMI at `0x01` reads `0xA0`. The scan skips this probe because all four addresses overlap the PCF8574A output latch. The tester also uses `0x3C` for its internal OLED. | [STTS22H](https://www.st.com/resource/en/datasheet/stts22h.pdf), [PCF8574A](https://www.ti.com/lit/ds/symlink/pcf8574a.pdf) |
+
+### Vishay low-power proximity sensors
+
+| OLED label | 7-bit I2C address | Identification probe | Manufacturer references |
+| --- | --- | --- | --- |
+| `VCNL36687S` | `0x60` | Read two bytes from `0xF4`, low byte first, and require `88 05` in wire order. | [VCNL36687S](https://www.vishay.com/docs/84907/vcnl36687s.pdf) |
+| `VCNL3682x` | `0x60` | Read two bytes from `0xFA`, low byte first. Require low byte `0x26` and upper nibble of the high byte zero. The low nibble of the high byte is a version code. VCNL36821S, VCNL36825T, and VCNL36826S share this signature. | [VCNL36821S](https://www.vishay.com/docs/80178/designingvcnl36821s.pdf), [VCNL36825T](https://www.vishay.com/docs/80235/vcnl36825t.pdf), [VCNL36826S](https://www.vishay.com/docs/84964/vcnl36826s.pdf) |
 
 ## Adding a detector
 
