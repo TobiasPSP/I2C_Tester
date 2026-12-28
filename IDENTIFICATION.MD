@@ -570,6 +570,37 @@ At `0x68` or `0x69`, require chip ID `0xD1` from register `0x00`. Confirm that t
 | AD9528 | `0x54`, `0x55` | Access uses a two-byte register selector. At both addresses a 24XX02-style EEPROM can treat the second selector byte as data. The generic scan skips this probe. | [AD9528](https://www.analog.com/media/en/technical-documentation/data-sheets/ad9528.pdf), [Microchip 24LC02B](https://www.microchip.com/en-us/product/24LC02B) |
 | ADPD4001 | `0x24` at power-on | The low byte of the 16-bit ID at `0x08` is `0xC0`. A PCF8574 at the default address can treat the register selector as new output data. The generic scan skips this probe. | [ADPD4000/ADPD4001](https://www.analog.com/media/en/technical-documentation/data-sheets/adpd4000-4001.pdf), [TI PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
 
+### TI SMBus redrivers and mux/buffers
+
+In SMBus target mode, the documented address pin combinations give 7-bit addresses `0x58–0x67`. Read one byte from `0x51` using SMBus Read Byte. The upper three bits encode the version and the lower five encode the ID. The tester checks the entire byte and uses family labels wherever that byte is shared.
+
+| OLED label | Value | Models and TI datasheets |
+| --- | --- | --- |
+| `TI MB203` | `0x46` | [DS100MB203](https://www.ti.com/lit/ds/symlink/ds100mb203.pdf), [DS125MB203](https://www.ti.com/lit/ds/symlink/ds125mb203.pdf) |
+| `TI RD44` | `0x44` | [DS125BR401](https://www.ti.com/lit/ds/symlink/ds125br401.pdf), [DS80PCI402](https://www.ti.com/lit/ds/symlink/ds80pci402.pdf) |
+| `DS125BR401A` | `0x84` | [DS125BR401A](https://www.ti.com/lit/ds/symlink/ds125br401a.pdf) |
+| `TI RD45` | `0x45` | [DS125BR800](https://www.ti.com/lit/ds/symlink/ds125br800.pdf), [DS80PCI800](https://www.ti.com/lit/ds/symlink/ds80pci800.pdf) |
+| `DS125BR800A` | `0x65` | [DS125BR800A](https://www.ti.com/lit/ds/symlink/ds125br800a.pdf) |
+| `TI RD85` | `0x85` | [DS125BR820](https://www.ti.com/lit/ds/symlink/ds125br820.pdf), [DS80PCI810](https://www.ti.com/lit/ds/symlink/ds80pci810.pdf) |
+
+### TI DS160PR, DS320PR, and TDP redrivers
+
+The generic scan skips `0x20–0x27` because a PCF8574 at those addresses can treat the register selector as new output data. [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf)
+
+| OLED label | 7-bit I2C address | Identification probe | TI datasheets |
+| --- | --- | --- | --- |
+| `TI PR/TDP` | `0x18–0x1F`, `0x28–0x37` | Require `0xF1 & 0xFE == 0x28` and bits 3:1 of `0xF0` equal to `001b` or `011b`. Several datasheets disagree between the description and bit-reset columns for the least significant bits of these IDs, so the tester accepts both documented patterns under one family label. Some listed models use only the even addresses within these ranges. | [DS160PR410-Q1](https://www.ti.com/lit/ds/symlink/ds160pr410-q1.pdf), [DS320PR1601](https://www.ti.com/lit/ds/symlink/ds320pr1601.pdf), [DS320PR410](https://www.ti.com/lit/ds/symlink/ds320pr410.pdf), [DS320PR810](https://www.ti.com/lit/ds/symlink/ds320pr810.pdf), [DS320PR822](https://www.ti.com/lit/ds/symlink/ds320pr822.pdf), [TDP2004](https://www.ti.com/lit/ds/symlink/tdp2004.pdf), [TDP2044](https://www.ti.com/lit/ds/symlink/tdp2044.pdf) |
+| `TDP20MB421` | `0x18–0x1F` | Require `0x29` from `0xF1` and `101b` in bits 3:1 of `0xF0`. | [TDP20MB421](https://www.ti.com/lit/ds/symlink/tdp20mb421.pdf) |
+
+### TI DS250DF810 and DS280DF810 retimers
+
+The probe reads global identity registers in SMBus target mode at `0x18–0x1F`. It skips the alternate addresses `0x20–0x27` because a PCF8574 could treat the register selector as new output data. No channel selection or configuration write is required.
+
+| OLED label | Identification probe | TI datasheet |
+| --- | --- | --- |
+| `DS250DF810` | Require `0xFE = 0x03`, `0xF0 = 0x32`, and `0xF1 = 0x10`. | [DS250DF810](https://www.ti.com/lit/ds/symlink/ds250df810.pdf) |
+| `DS280DF810` | Require `0xFE = 0x03`, low nibble of `0xEF = 0xC`, `0xF0 = 0x31`, and `0xF1 = 0x13`. | [DS280DF810](https://www.ti.com/lit/ds/symlink/ds280df810.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
