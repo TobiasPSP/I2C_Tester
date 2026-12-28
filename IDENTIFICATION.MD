@@ -738,6 +738,15 @@ The NCP4206 and NCP4208 share manufacturer byte `0x41` at command `0x99` and mod
 
 The TUSB422 reports vendor ID `0x0451` and product ID `0x0422`. The scan skips its fixed address `0x20` because selecting an ID register there can change PCF8574 outputs. [TUSB422](https://www.ti.com/lit/ds/symlink/tusb422.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf)
 
+### Renesas and Richtek power devices
+
+| OLED label | 7-bit I2C address | Identification probe | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `RAA489118` | `0x09` | For each selector, send STOP before the two-byte read. Command `0xFE` returns wire bytes `49 00`; `0xFF` returns `18 00`. | [RAA489118](https://www.renesas.com/en/document/dst/raa489118-datasheet) |
+| `RRB86848` | `0x09` | For each selector, send STOP before the two-byte read. Command `0xFE` returns wire bytes `49 00`; `0xFF` returns `1A 00`. | [RRB86848](https://www.renesas.com/en/document/dst/rrb86848-datasheet) |
+| `RT9478` | `0x09`, `0x6B` | Read `0xFE` and `0xFF` with repeated START, low byte first. Require manufacturer `0x001E` and device `0x001C`. | [RT9478](https://www.richtek.com/assets/product_file/RT9478/RT9478_DS-00.pdf) |
+| `RT605x` | `0x40-0x4F` | Read `0xFE` and `0xFF` with repeated START, high byte first. Require manufacturer `0x1214` and die bits 15:4 equal to `0x226`. RT6053, RT6056, RTQ6053, RTQ6053B and RTQ6056 share the signature. The INA226 reports the same die number with TI manufacturer ID `0x5449`. | [RT6053](https://www.richtek.com/assets/product_file/RT6053/DS6053-00.pdf), [RT6056](https://www.richtek.com/assets/product_file/RT6056/DS6056-01.pdf), [RTQ6053/RTQ6053B](https://www.richtek.com/assets/product_file/RTQ6053%3DRTQ6053B/RTQ6053_RTQ6053B_DS-02.pdf), [RTQ6056](https://www.richtek.com/assets/product_file/RTQ6056/DSQ6056-03.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
