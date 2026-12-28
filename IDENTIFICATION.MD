@@ -756,6 +756,15 @@ The TUSB422 reports vendor ID `0x0451` and product ID `0x0422`. The scan skips i
 | `WM835x` | `0x1A`, `0x1B`, `0x1E`, `0x1F` | Read `0x00` with repeated START and require high-byte-first ID `0x6143`, shared by WM8350, WM8351 and WM8352. The address options include development-mode configurations. | [WM8350](https://datasheet.octopart.com/WM8350GEB-V-Cirrus-Logic-datasheet-180105535.pdf), [WM8351](https://media.digikey.com/pdf/Data%20Sheets/Cirrus%20Logic%20PDFs/WM8351.pdf), [WM8352](https://www1.futureelectronics.com/doc/WOLFSON%20MICROELECTRONICS/WM8352GEB__V.pdf) |
 | P9222-R/RN | `0x61` | Chip ID bytes `22 92` at `0x0000-0x0001`. The scan skips the two-byte selector because an MCP4725 variant at the same address can treat it as a Fast Mode write and change its analog output. | [P9222-R/RN](https://www.renesas.com/en/document/dst/p9222-rrn-datasheet), [MCP4725](https://ww1.microchip.com/downloads/aemDocuments/documents/MSLD/ProductDocuments/DataSheets/MCP4725-Data-Sheet-20002039E.pdf) |
 
+### Nuvoton monitor and Richtek controllers
+
+| Device or label | 7-bit I2C address | Identification probe | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `NCT7802Y`, `NCT ID C3` | `0x28-0x2F` | Require `0xFD = 0x50`, `0xFE = 0xC3` and the high nibble of `0xFF` equal to `2`. At `0x2E`, both NCT7511Y and NCT7802Y can return this signature. NCT7802Y IDs are documented in bank zero. The scan does not select a bank. | [NCT7511Y](https://www.nuvoton.com/export/resource-files/Nuvoton_NCT7511Y_Datasheet_V1_0.pdf), [NCT7802Y](https://www.nuvoton.com/export/resource-files/Nuvoton_NCT7802Y_Datasheet_V12.pdf) |
+| `RT1719A` | `0x40-0x43` | Read device ID bytes `93 46` from `0x80-0x81` and product ID bytes `19 17` from `0x82-0x83` using repeated START. | [RT1719A](https://www.richtek.com/assets/product_file/RT1719A/RT1719A_DS-00.pdf) |
+| `RT3645BE` | `0x60-0x63` | Read `0xFE = 0x45` with repeated START. The product ID is global and needs no page selection. The scan skips `0x20-0x23` because the selector can drive the PCF8574 output latch. | [RT3645BE](https://www.richtek.com/assets/product_file/RT3645BE/RT3645BE_DS-02.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
+| RT3674AJ, RT3674FE | `0x20-0x23` | Read-only model codes at `0xFC` are `0x03` and `0x01`, respectively. The scan skips both because the register selector can drive the PCF8574 output latch at every strap option. | [RT3674AJ](https://www.richtek.com/content/dam/richtek/data/en/resources/product-specifications/rt36/rt3674aj/product-data-sheets/pdf/RT3674AJ_DS-00.pdf), [RT3674FE](https://www.richtek.com/content/dam/richtek/data/en/resources/product-specifications/rt36/rt3674fe/product-data-sheets/pdf/RT3674FE_DS-00.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
