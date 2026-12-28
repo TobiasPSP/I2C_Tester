@@ -790,6 +790,13 @@ The Richtek checks include the published revision nibble to reduce false matches
 | `WM ID8990` | `0x1A`, `0x1B` | WM8953 and WM8990 share the same family ID. In two-wire mode, select register `0x00`, issue a repeated START, and require wire bytes `89 90`. The selector is the only byte sent in the write phase. | [Wolfson WM8953, Figure 52 and Chip Reset and ID](https://www.rxelectronics.si/datasheet/d9/wm8953ecs-rv.pdf#page=76), [Wolfson WM8990, Figure 83 and Table 80](https://www.mouser.com/datasheet/2/76/WM8990-13430.pdf#page=127) |
 | WM9093 | `0x6E` (catalog) | Register `0x00` holds chip ID `0x9093`. Deferred for the standard four-wire connection because Wolfson specifies a 1.8–2.7 V control interface and lists 3.3 V as an absolute maximum for SDA and SCL. | [Wolfson WM9093, electrical limits and Table 34](https://www.electronicsdatasheets.com/download/2132.pdf?format=pdf#page=6) |
 
+### AKM three-axis Hall sensors
+
+| Device | 7-bit address | Probe | Manufacturer source |
+| --- | --- | --- | --- |
+| `AK09970N` | `0x0C`, `0x0D` | Select `0x00`, issue a repeated START, and read the first two bytes of the ID register. Require `48 C0`. | [AKM AK09970N, Sections 11.2.3 and 12.2–12.3](https://download.mikroe.com/documents/datasheets/AK09970N-E-00.pdf#page=30) |
+| `AK09973D` | `0x10`, `0x11` | Use the same read and require `48 C1`. | [AKM AK09973D, Sections 11.1.3 and 12.2–12.3](https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/4170/AK09973D_Sep2020.pdf#page=31) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
