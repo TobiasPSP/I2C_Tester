@@ -848,6 +848,13 @@ At either strap address, send each index as a separate pointer write ending in S
 | `F75111` | `0x37`, `0x4E` | `0x00` | [Fintek F75111, Sections 6.2–6.3 and 7.51–7.54](https://www.electronicsdatasheets.com/download/534cf560e34e2406135f4673.pdf?format=pdf#page=39) |
 | `F7512x` | `0x37`, `0x4E` | `0x01` for F75121 and F75122 | [Fintek F75121](https://www.recomb-omsk.ru/published/SC/html/scripts/doc/F75121.pdf#page=38), [Fintek F75122](https://dtsheet.com/doc/637716/fintek-f75122rg) |
 
+### Backlight driver and battery monitor
+
+| Device | 7-bit address | Probe and disposition | Manufacturer sources |
+| --- | --- | --- | --- |
+| `MAX25014` | `0x6F` | Read ID `0x00 = 0x24`, revision nibble `0x01[3:0] = 0`, and reset-state dimming byte `0x04 = 0xFF`. The latter rejects a matching time from an MCP7940N, whose date register at `0x04` has unimplemented upper bits. This is a reset-state heuristic, so a configured driver can be missed. The scan omits `0x69`, where the BMI270 shares the `0x00 = 0x24` ID. | [Maxim MAX25014](https://www.analog.com/media/en/technical-documentation/data-sheets/max25014.pdf#page=28), [Microchip MCP7940N](https://ww1.microchip.com/downloads/en/DeviceDoc/20005010H.pdf), [Bosch BMI270 driver](https://github.com/boschsensortec/BMI270-Sensor-API) |
+| STC3100 | `0x70–0x77` | The ID block begins at `0x18` with `0x10`, followed by six unit-specific bytes and a CRC-8. Deferred because the `0x18` selector can change enabled channels on an overlapping TCA9548A multiplexer. STM's reference driver confirms the part byte. | [ST STC3100](https://www.st.com/resource/en/datasheet/stc3100.pdf#page=11), [ST reference driver](https://github.com/st-sw/STC3100_GenericDriver/blob/master/src/stc3100.c), [TI TCA9548A](https://www.ti.com/lit/ds/symlink/tca9548a.pdf#page=16) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
