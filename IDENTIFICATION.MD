@@ -911,6 +911,8 @@ These probes use the fixed `0x5F` address in I2C target mode. They read register
 
 | Device | I²C address | Verification sequence | Primary sources |
 | --- | --- | --- | --- |
+| `SSM3525` | `0x24-0x27` | Read `0x00 = 0x41` for the vendor and `0x01 = 0x35`, `0x02 = 0x25` for the device. Use repeated START. | [Analog Devices datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/ssm3525.pdf) |
+| `SSM6515` | `0x34-0x37` | Read `0x00 = 0x41` for the vendor and `0x01 = 0x65`, `0x02 = 0x15` for the device. Use repeated START. | [Analog Devices datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/ssm6515.pdf) |
 | `TAS5705` | `0x36` | Read `0x01 = 0x23`. | [TAS5705](https://www.ti.com/lit/ds/symlink/tas5705.pdf) |
 | `TAS5706x` | `0x36` | Read `0x01`. The datasheets list `0x28` for TAS5706 and TAS5716. TI also documents `0x2A` for TAS5706A/B and TAS5716 in its programming guide. | [TAS5706](https://www.ti.com/lit/ds/symlink/tas5706.pdf), [TAS5716](https://www.ti.com/lit/ds/symlink/tas5716.pdf), [TI programming guide](https://e2echina.ti.com/cfs-file/__key/CommunityServer-Components-PostAttachments/00-00-03-35-14/TAS57XX-Advanced-Programming.pdf#page=10) |
 | `TAS57xx` | `0x34, 0x36, 0x38, 0x3A, 0x3C` | Read `0x01 = 0x70`. Shared by TAS5707, TAS5709, TAS5710 and TAS5711. Addresses depend on model, strapping and supported address reprogramming. | [TAS5707](https://www.ti.com/lit/ds/symlink/tas5707.pdf), [TAS5709](https://www.ti.com/lit/ds/symlink/tas5709.pdf), [TAS5710](https://www.ti.com/lit/ds/symlink/tas5710.pdf), [TAS5711](https://www.ti.com/lit/ds/symlink/tas5711.pdf) |
