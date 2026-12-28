@@ -829,6 +829,16 @@ Use a breakout with onboard 3.3 V I2C level shifting. The bare chip's VDDIO oper
 | `FSA4480` | `0x42`, `0x43` | Read `0x00` with repeated START and require the published vendor, version and revision byte `0x09`. Other revisions may be missed. | [onsemi FSA4480, Tables 8 and 9 and Figure 7](https://www.onsemi.com/pdf/datasheet/fsa4480-d.pdf#page=12) |
 | FSA9285 | `0x25` (catalog) | The datasheet documents version bits `0x01[7:3] = 2`. The scan defers the probe because a register selector can change PCF8574 outputs at the catalog address. | [Fairchild FSA9285, Table 7](https://www.onsemi.com/pdf/datasheet/fsa9285-d.pdf#page=19), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
 
+### Everest audio codecs and ESS DACs
+
+| OLED label | 7-bit address | Probe | Manufacturer sources |
+| --- | --- | --- | --- |
+| `ES831x` | `0x18`, `0x19` | ES8311 and ES8312 share `0xFD = 0x83` and `0xFE = 0x11`. Read each byte with repeated START. | [Everest ES8311](https://manuals.plus/m/ef8f40d13122edc2fd741aaff41fee7591664729fdc982b06e1b33881ebe0485), [Everest ES8312](https://datasheet.lcsc.com/lcsc/2410121612_Everest-semi-Everest-Semiconductor-ES8312_C5145125.pdf#page=29) |
+| `ES8327` | `0x18`, `0x19` | Read `0xFD = 0x83` and `0xFE = 0x26` with repeated START. | [Everest ES8327](https://static.chipdip.ru/lib/574/DOC043574666.pdf#page=45) |
+| `ES8389` | `0x10–0x13` | Read `0xFD = 0x83` and `0xFE = 0x89` with repeated START. The ID registers are in the PVDD domain and need no power-control write. | [Everest ES8389](https://atta.szlcsc.com/upload/public/pdf/source/20250902/D83DF6C36B2B03B18C523F480A71BD56.pdf#page=38) |
+| `ES9081` | `0x48–0x4B` | Read `0xE1 = 0x73` with repeated START. | [ESS ES9081, Figure 4](https://www.esstech.com/wp-content/uploads/2024/09/ES9081_DS_v0.2.1.pdf#page=11) |
+| `ES9082` | `0x48–0x4B` | Read `0xE1 = 0x70` with repeated START when the device is strapped for I2C software mode. | [ESS ES9082, Table 3 and Figure 5](https://www.esstech.com/wp-content/uploads/2025/08/ES9082_DS_v0.3.0.pdf#page=15) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
