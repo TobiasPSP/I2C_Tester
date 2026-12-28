@@ -976,6 +976,19 @@ Implemented probes use repeated START and read the high byte first.
 | `PI2MEQX25x` | `0x6C` | Read `0x00 = 0x05` and `0x01 = 0x00` with repeated START. PI2MEQX2503 and PI2MEQX2505 share the model and version footprint. | [PI2MEQX2503](https://www.diodes.com/datasheet/download/PI2MEQX2503.pdf), [PI2MEQX2505](https://www.diodes.com/datasheet/download/PI2MEQX2505.pdf) |
 | `PI5USB30216` | `0x1D` | Read just the first byte directly and require `0x20`. Both C and D return their ID first and share this value. Reading one byte avoids the clear-on-read interrupt register. Skip the `0x3D` strap because a direct read can clear a PCF8574A interrupt and its port value could mimic the ID. | [PI5USB30216C](https://www.diodes.com/datasheet/download/PI5USB30216C.pdf), [PI5USB30216D](https://www.diodes.com/datasheet/download/PI5USB30216D.pdf), [Diodes application note](https://www.diodes.com/assets/Part-Support-Files/PI5USB30216D/PI5USB30216D_App_Info_Rev.1.1.pdf#page=3), [PCF8574A](https://www.ti.com/lit/ds/symlink/pcf8574a.pdf) |
 
+### TI and Kinetic flash LED drivers
+
+Implemented ID reads use repeated START.
+
+| Device | I²C address | Verification sequence | Primary sources |
+| --- | --- | --- | --- |
+| `KTD2683B` | `0x63` | Read `0x0C = 0x01`. | [KTD2683B](https://www.kinet-ic.com/uploads/KTD2683B-04b.pdf) |
+| `KTD2684` | `0x63` | Read `0x0C = 0x08`. | [KTD2684](https://www.kinet-ic.com/uploads/web/KTD2684/KTD2684-04b.pdf) |
+| `LM364x/KTD` | `0x63` | Read `0x0C = 0x02`. LM3643, LM3644, LM3648 and KTD2688 share this byte. AW36515 also shares it and is checked first with its additional ID byte. | [LM3643](https://www.ti.com/lit/ds/symlink/lm3643.pdf), [LM3644](https://www.ti.com/lit/ds/symlink/lm3644.pdf), [LM3648](https://www.ti.com/lit/ds/symlink/lm3648.pdf), [KTD2688](https://www.kinet-ic.com/uploads/web/KTD2688/KTD2688-A-04c.pdf) |
+| `LM364xTT` | `0x63` | Read `0x0C = 0x04`. LM3644TT and LM3648TT share this result. | [LM3644](https://www.ti.com/lit/ds/symlink/lm3644.pdf), [LM3648](https://www.ti.com/lit/ds/symlink/lm3648.pdf) |
+| `LM3643A` | `0x67` | Read `0x0C = 0x02` at the A variant address. | [LM3643](https://www.ti.com/lit/ds/symlink/lm3643.pdf) |
+| `KTD2042` | `0x20` | Read-only ID `0x00 = 0xA9` is documented. Deferred because selecting the register can change PCF8574 outputs. | [KTD2042](https://www.kinet-ic.com/uploads/web/KTD2042/KTD2042-04a.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
