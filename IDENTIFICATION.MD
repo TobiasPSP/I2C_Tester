@@ -693,6 +693,8 @@ At `0x4C`, use SMBus Read Byte to require `0x47` from `0xFE` and `0x01` from `0x
 | `NCP6335x` | `0x10`, `0x14`, `0x18`, `0x1C` | Require `0x10` in product ID register `0x03`. NCP6335 and NCP6335G share this ID and address set. | [NCP6335](https://media.digikey.com/pdf/Data%20Sheets/ON%20Semiconductor%20PDFs/NCP6335.pdf), [NCP6335G](https://www.onsemi.com/download/data-sheet/pdf/ncp6335g-d.pdf) |
 | `NCP6336BS` | `0x1C` | Require production product ID `0x1F` in `0x03` and feature ID `0x08` or `0x09` in `0x05`, as documented for the two default configurations. | [NCP6336BS](https://datasheet.ersaelectronics.com/static/datasheets/onsemi/onsemi-ncp6336bsnfcct1g.pdf) |
 | `NCP6343` | `0x10`, `0x14`, `0x18`, `0x1C` | Require product ID `0x12` from `0x03` and a zero upper nibble in the feature ID at `0x05`. | [NCP6343](https://www.onsemi.com/download/data-sheet/pdf/ncp6343-d.pdf) |
+| `NCV6336` | `0x10`, `0x14`, `0x18`, `0x1C` | Read product ID `0x15` at `0x03` and require zero in the low nibble of feature register `0x05` for the documented configuration. | [NCV6336BM](https://www.onsemi.com/download/data-sheet/pdf/ncv6336bm-d.pdf) |
+| `NCV6356` | `0x10`, `0x14`, `0x18`, `0x1C`, `0x60`, `0x64`, `0x68`, `0x6C` | Read `0x03-0x04` with repeated START and require product ID `0x20` and final-silicon revision `0x01`. The configuration table and register maps confirm `0x20` despite the conflicting binary text in Table 16. The probe covers the documented C, B and Q configurations and factory address options. | [NCV6356](https://www.onsemi.com/pdf/datasheet/ncv6356-d.pdf) |
 
 ### Analog Devices power sequencer
 
