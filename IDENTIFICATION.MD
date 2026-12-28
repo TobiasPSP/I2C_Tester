@@ -989,6 +989,17 @@ Implemented ID reads use repeated START.
 | `LM3643A` | `0x67` | Read `0x0C = 0x02` at the A variant address. | [LM3643](https://www.ti.com/lit/ds/symlink/lm3643.pdf) |
 | `KTD2042` | `0x20` | Read-only ID `0x00 = 0xA9` is documented. Deferred because selecting the register can change PCF8574 outputs. | [KTD2042](https://www.kinet-ic.com/uploads/web/KTD2042/KTD2042-04a.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
 
+### Temperature monitor, motion and image sensors
+
+Implemented register reads use repeated START.
+
+| Device | I²C address | Verification sequence | Primary sources |
+| --- | --- | --- | --- |
+| `NCT7904D` | `0x2D-0x2E` | SMBus Read Byte checks `0x7A = 0x50`, `0x7B = 0xC5`, and `0x7C[7:4] = 5`. These mirrors work in every bank without a bank change. | [NCT7904D datasheet](https://www.nuvoton.com/export/resource-files/en-us--Nuvoton_NCT7904D_Datasheet_V17.pdf) |
+| `MT9M001` | `0x5D` | Read 16-bit chip version from `0x00` and require high-byte-first `84 31`. | [MT9M001 datasheet](https://www.mouser.com/datasheet/2/308/1/ONSM_S_A0001002619_1-2560175.pdf) |
+| `ICM45605` | `0x68-0x69` | Read WHO_AM_I at `0x72` and require `0xE5`. | [ICM45605 datasheet](https://www.farnell.com/datasheets/4420394.pdf) |
+| `HM0360` | `0x24, 0x25, 0x34, 0x35` | The 16-bit register selectors `0x0000-0x0001` return `03 60`. At `0x24/0x25` these selector bytes can change PCF8574 outputs. At `0x34/0x35` the second selector byte can be treated as register data by other responders with an 8-bit register map. Automatic probing is deferred. | [HM0360 datasheet](https://core-electronics.com.au/attachments/localcontent/Pre-HM0360_DS_preliminary_v04__Ltd_407390b13d9.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf), [TAS5711](https://www.ti.com/lit/ds/symlink/tas5711.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
