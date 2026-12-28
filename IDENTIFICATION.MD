@@ -797,6 +797,15 @@ The Richtek checks include the published revision nibble to reduce false matches
 | `AK09970N` | `0x0C`, `0x0D` | Select `0x00`, issue a repeated START, and read the first two bytes of the ID register. Require `48 C0`. | [AKM AK09970N, Sections 11.2.3 and 12.2–12.3](https://download.mikroe.com/documents/datasheets/AK09970N-E-00.pdf#page=30) |
 | `AK09973D` | `0x10`, `0x11` | Use the same read and require `48 C1`. | [AKM AK09973D, Sections 11.1.3 and 12.2–12.3](https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/4170/AK09973D_Sep2020.pdf#page=31) |
 
+### TI capacitance and inductance converters
+
+At either strap address, read each 16-bit ID with a repeated START and the most significant byte first. Require manufacturer register `0x7E = 0x5449`. The two ID pairs identify groups spanning both capacitance and inductance converters, so the OLED purpose is `SENSE`.
+
+| OLED label | 7-bit address | Shared device ID at `0x7F` | Manufacturer sources |
+| --- | --- | --- | --- |
+| `TI LC3054` | `0x2A`, `0x2B` | `0x3054` for FDC2112/FDC2114 and LDC1312/LDC1314, including the documented Q1 variants. | [FDC211x](https://www.ti.com/lit/ds/symlink/fdc2214.pdf#page=38), [FDC211x-Q1](https://www.ti.com/lit/ds/symlink/fdc2214-q1.pdf), [LDC131x](https://www.ti.com/lit/ds/symlink/ldc1314.pdf#page=30), [LDC131x-Q1](https://www.ti.com/lit/ds/symlink/ldc1314-q1.pdf#page=38) |
+| `TI LC3055` | `0x2A`, `0x2B` | `0x3055` for FDC2212/FDC2214 and LDC1612/LDC1614, including the documented Q1 variants. | [FDC221x](https://www.ti.com/lit/ds/symlink/fdc2214.pdf#page=38), [FDC221x-Q1](https://www.ti.com/lit/ds/symlink/fdc2214-q1.pdf), [LDC161x](https://www.ti.com/lit/ds/symlink/ldc1614.pdf#page=33), [LDC161x-Q1](https://www.ti.com/lit/ds/symlink/ldc1614-q1.pdf#page=39) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
