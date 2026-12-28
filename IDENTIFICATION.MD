@@ -749,6 +749,13 @@ The TUSB422 reports vendor ID `0x0451` and product ID `0x0422`. The scan skips i
 | `RT9478` | `0x09`, `0x6B` | Read `0xFE` and `0xFF` with repeated START, low byte first. Require manufacturer `0x001E` and device `0x001C`. | [RT9478](https://www.richtek.com/assets/product_file/RT9478/RT9478_DS-00.pdf) |
 | `RT605x` | `0x40-0x4F` | Read `0xFE` and `0xFF` with repeated START, high byte first. Require manufacturer `0x1214` and die bits 15:4 equal to `0x226`. RT6053, RT6056, RTQ6053, RTQ6053B and RTQ6056 share the signature. The INA226 reports the same die number with TI manufacturer ID `0x5449`. | [RT6053](https://www.richtek.com/assets/product_file/RT6053/DS6053-00.pdf), [RT6056](https://www.richtek.com/assets/product_file/RT6056/DS6056-01.pdf), [RTQ6053/RTQ6053B](https://www.richtek.com/assets/product_file/RTQ6053%3DRTQ6053B/RTQ6053_RTQ6053B_DS-02.pdf), [RTQ6056](https://www.richtek.com/assets/product_file/RTQ6056/DSQ6056-03.pdf) |
 
+### Wolfson audio and Renesas wireless power
+
+| Device or label | 7-bit I2C address | Identification probe | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `WM835x` | `0x1A`, `0x1B`, `0x1E`, `0x1F` | Read `0x00` with repeated START and require high-byte-first ID `0x6143`, shared by WM8350, WM8351 and WM8352. The address options include development-mode configurations. | [WM8350](https://datasheet.octopart.com/WM8350GEB-V-Cirrus-Logic-datasheet-180105535.pdf), [WM8351](https://media.digikey.com/pdf/Data%20Sheets/Cirrus%20Logic%20PDFs/WM8351.pdf), [WM8352](https://www1.futureelectronics.com/doc/WOLFSON%20MICROELECTRONICS/WM8352GEB__V.pdf) |
+| P9222-R/RN | `0x61` | Chip ID bytes `22 92` at `0x0000-0x0001`. The scan skips the two-byte selector because an MCP4725 variant at the same address can treat it as a Fast Mode write and change its analog output. | [P9222-R/RN](https://www.renesas.com/en/document/dst/p9222-rrn-datasheet), [MCP4725](https://ww1.microchip.com/downloads/aemDocuments/documents/MSLD/ProductDocuments/DataSheets/MCP4725-Data-Sheet-20002039E.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
