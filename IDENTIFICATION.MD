@@ -703,6 +703,13 @@ At `0x4C`, use SMBus Read Byte to require `0x47` from `0xFE` and `0x01` from `0x
 
 The NCP4206 and NCP4208 share manufacturer byte `0x41` at command `0x99` and model word `0x0208` at `0x9A`. Both are deferred because the command bytes can drive the output latch of a PCF8574 at their address `0x20`. [NCP4206](https://www.onsemi.com/download/data-sheet/pdf/ncp4206-d.pdf), [NCP4208](https://www.onsemi.com/download/data-sheet/pdf/ncp4208-d.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf)
 
+### onsemi multichannel PMICs
+
+| OLED label | 7-bit I2C address | Identification probe | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `NCP6914` | `0x10` | Read `0x31-0x32` and `0x33` with repeated START. Require documented product, revision and feature bytes `03 00 00`. Other revision or fuse patterns are outside this probe. | [NCP6914](https://www.onsemi.com/download/data-sheet/pdf/ncp6914-d.pdf) |
+| `NCP6922C` | `0x14`, `0x18` | Read `0x11-0x12` with repeated START. Match `0C 3B` at `0x14` or `0C 3C` or `0C 2C` at `0x18` for the B, C and D configurations. The probe runs before table entries that might read the PMIC's clear-on-read interrupt registers. | [NCP6922C](https://www.onsemi.com/pdf/datasheet/ncp6922c-d.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.

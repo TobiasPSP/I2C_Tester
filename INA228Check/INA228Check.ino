@@ -581,6 +581,11 @@ bool matchesIdRegister(uint8_t address7bit, const IdRegisterCheck &check);
 // Source and model-specific caveats are listed in IDENTIFICATION.MD.
 // Multi-byte match values below are written in wire order.
 constexpr DeviceId deviceIds[] = {
+  // Check NCP6922C before other probes can read its clear-on-read interrupt registers.
+  {"NCP6922C", "POWER", 0x14, 0x14, {0x11, 2, 0xFFFF, 0x0C3B}, {}, nullptr},
+  {"NCP6922C", "POWER", 0x18, 0x18, {0x11, 2, 0xFFFF, 0x0C3C}, {}, nullptr},
+  {"NCP6922C", "POWER", 0x18, 0x18, {0x11, 2, 0xFFFF, 0x0C2C}, {}, nullptr},
+  {"NCP6914", "POWER", 0x10, 0x10, {0x31, 2, 0xFFFF, 0x0300}, {0x33, 1, 0x00FF, 0x0000}, nullptr},
   {"INA228", "POWER",   0x40, 0x4F, {manufacturerRegister, 2, 0xFFFF, tiManufacturerId},
                            {deviceRegister, 2, 0xFFF0, ina228DieId << 4}, checkIna228Behavior},
   {"INA238", "POWER",   0x40, 0x4F, {0x3E, 2, 0xFFFF, 0x5449}, {0x3F, 2, 0xFFF0, 0x2380}, nullptr},
