@@ -704,6 +704,13 @@ At `0x4C`, use SMBus Read Byte to require `0x47` from `0xFE` and `0x01` from `0x
 
 ### onsemi multiphase controllers
 
+| OLED label | 7-bit I2C address | Identification probe | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `ON ID74` | `0x30`, `0x40`, `0x50` | Read `0x27` and `0x28` separately with repeated START. Require `1A 74`, shared by NCP81274, NCV81274, NCV81275 and NCV81275A. | [NCP81274](https://www.onsemi.com/pdf/datasheet/ncp81274-d.pdf), [NCV81274](https://www.onsemi.com/download/data-sheet/pdf/ncv81274-d.pdf), [NCV81275](https://www.onsemi.com/download/data-sheet/pdf/ncv81275-d.pdf), [NCV81275A](https://www.onsemi.com/pdf/datasheet/ncv81275a-d.pdf) |
+| `ON ID76` | `0x30`, `0x40`, `0x50` | Read `0x27` and `0x28` separately with repeated START. Require `1A 76`, shared by NCP81276, NCV81277, NCV81277A and NCV81277D. | [NCP81276](https://www.onsemi.com/pdf/datasheet/ncp81276-d.pdf), [NCV81277](https://www.onsemi.com/download/data-sheet/pdf/ncv81277-d.pdf), [NCV81277A](https://www.onsemi.com/pdf/datasheet/ncv81277a-d.pdf), [NCV81277D](https://www.onsemi.com/download/data-sheet/pdf/ncv81277d-d.pdf) |
+
+The scan skips both families at `0x20` because a PCF8574 there can treat a register selector as new output data. [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf)
+
 The NCP4206 and NCP4208 share manufacturer byte `0x41` at command `0x99` and model word `0x0208` at `0x9A`. Both are deferred because the command bytes can drive the output latch of a PCF8574 at their address `0x20`. [NCP4206](https://www.onsemi.com/download/data-sheet/pdf/ncp4206-d.pdf), [NCP4208](https://www.onsemi.com/download/data-sheet/pdf/ncp4208-d.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf)
 
 ### onsemi multichannel PMICs
