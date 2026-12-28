@@ -480,12 +480,24 @@ Hardware validation is pending for these probes.
 | Firmware label | I²C address | Sequence | Manufacturer datasheet |
 |---|---|---|---|
 | `ADUX1020` | `0x64` | Read two bytes from `0x08` with repeated START, most significant byte first. Require bits 11:0 to equal `0x3FC`; bits 15:12 report the version. | [Analog Devices ADUX1020](https://www.analog.com/media/en/technical-documentation/data-sheets/ADUX1020.pdf) |
+| `BH1726` | `0x29` | Read `0x12` with repeated START and require part byte `0x72`. The alternate `0x39` address is excluded because selecting a register there can change PCF8574A outputs. | [ROHM BH1726NUC](https://docs.rs-online.com/adfe/0900766b815eddd0.pdf) |
 | `SX9210` | `0x28`, `0x2C` | Read `WHOAMI` at `0xFA` with a repeated START and require `0x20`. Grounding CS2 during reset sets bit 2 of the default address. | [Semtech SX9210](https://www.mouser.com/pdfDocs/Semtech_SX9210_DS.pdf) |
 | `VCNL3030` | `0x40`, `0x41`, `0x51`, `0x60` | Read command `0x0E` with repeated START, low byte first. Require low byte `0x80` and high-byte address bits 5:4 equal to `2`, `3`, `1`, or `0`, respectively. | [Vishay VCNL3030X01](https://www.vishay.com/docs/84960/vcnl3030x01.pdf) |
 
 The NOA1305 exposes manufacturer-documented ID bytes `19 05` at `0x08–0x09` and uses fixed address `0x39`. The automatic probe is deferred because selecting a register at that address could change the outputs on a PCF8574A. [onsemi NOA1305](https://www.onsemi.com/download/data-sheet/pdf/noa1305-d.pdf)
 
 Hardware validation is pending for the implemented probes.
+
+### AKM compass and infrared sensors
+
+These probes select WIA1 at register `0x00` and use the documented repeated-START read to obtain consecutive company and device bytes. No configuration is written.
+
+| OLED label | 7-bit I2C address | WIA1 and WIA2 in wire order | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `AK09918` | `0x0C` | `48 0C` | [AK09918C](https://download.mikroe.com/documents/datasheets/AK09918C%20Datasheet.pdf) |
+| `AK09919` | `0x0E` | `48 0E` | [AK09919](https://download.mikroe.com/documents/datasheets/AK09919_datasheet.pdf) |
+| `AK9752` | `0x64` | `48 14` | [AK9752](https://download.mikroe.com/documents/datasheets/AK9752AE.pdf) |
+| `AK9754` | `0x60–0x62`, `0x64–0x66`, `0x68–0x69` | `48 15` | [AK9754](https://media.digikey.com/pdf/Data%20Sheets/AKM%20Semiconductor%20Inc.%20PDFs/AK9754_6-20-18.pdf) |
 
 ## Adding a detector
 
