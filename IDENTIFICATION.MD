@@ -1025,6 +1025,20 @@ Implemented probes use repeated START.
 | `XR18910` | `0x64-0x67` | The datasheet names command `0x02` and the two-byte BCD ID `0x8910`. It does not specify the ID read turnaround framing and wire byte order explicitly. Deferred pending a manufacturer transaction example. | [XR18910](https://www.maxlinear.com/ds/xr18910.pdf) |
 | `F75385` | `0x4C` | The manufacturer brief confirms the address. It omits the register map needed to confirm the catalog byte `0x5B = 0x03` and whether the existing F7538x signature applies to this model. | [F75385](https://datasheet.datasheetarchive.com/originals/library/Datasheets-SX27/DSASW0048268.pdf) |
 
+### Awinic load switch, haptic and audio chips
+
+The ID reads use repeated START.
+
+| Device | I²C address | Verification sequence | Primary sources |
+| --- | --- | --- | --- |
+| `AW35206` | `0x18-0x19` | Read chip ID `0x00 = 0x33`. | [Awinic datasheet](https://doc.awinic.com/doc/20230609wm/7068ed5e-4236-4449-a1ae-fbfd29580663.pdf) |
+| `AW8623` | `0x5A` | Read chip ID `0x00 = 0x23`. | [Awinic datasheet](https://datasheet.lcsc.com/datasheet/pdf/44639b59bc14030003c451d337b14e6f.pdf?productCode=C401026) |
+| `AW8624` | `0x5A` | Read chip ID `0x00 = 0x24`. | [Awinic datasheet](https://atta.szlcsc.com/upload/public/pdf/source/20190701/C401027_349F178AB8EAD0D773F59D3F7A0B8906.pdf) |
+| `AW86907` | `0x5A-0x5B` | Read chip ID `0x00 = 0x04`. | [Awinic datasheet](https://www.unikeyic.com/media/datasheet/f5/cd/f98c/f5cdf98c8063fc91d321a5a6b2062791.pdf) |
+| `AW86927x` | `0x5A-0x5B` | Read `0x57-0x58` and require `92 70`. AW86927A and AW86927B share the ID. | [Awinic datasheet](https://doc.awinic.com/doc/20230609wm/1c657e39-6762-48b3-abf8-235dc6ae44ed.pdf) |
+| `AW87390` | `0x58-0x5B` | Read chip ID `0x00 = 0x76`. | [Awinic datasheet](https://uploadcdn.oneyac.com/attachments/files/brand_pdf/awinic/17/96/AW87390FCR.pdf) |
+| `AW87559` | `0x58-0x5B` | Read chip ID `0x00 = 0x5A`. | [Awinic datasheet](https://doc.awinic.com/doc/202311/987ada14-7f71-4829-9745-95302261f20e.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
