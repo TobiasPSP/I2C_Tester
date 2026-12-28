@@ -294,7 +294,8 @@ The OPT3001, OPT3004, OPT3005, OPT3006 and OPT3007 catalog entries are deferred.
 | `ST IMU22` | `0x6A–0x6B` | `0x0F → 0x22` | [ISM330IS](https://www.st.com/resource/en/datasheet/ism330is.pdf) · [LSM6DSO16IS](https://www.st.com/resource/en/datasheet/lsm6dso16is.pdf) |
 | `ST IMU71` | `0x6A–0x6B` | `0x0F → 0x71` | [ISM330BX](https://www.st.com/resource/en/datasheet/ism330bx.pdf) · [LSM6DSV16BX](https://www.st.com/resource/en/datasheet/lsm6dsv16bx.pdf) |
 | `ST IMU73` | `0x6A–0x6B` | `0x0F → 0x73`. The LSM6DSV80X, LSM6DSV320X and ISM6HG256X share this signature. | [LSM6DSV80X](https://www.st.com/resource/en/datasheet/lsm6dsv80x.pdf) · [LSM6DSV320X](https://www.st.com/resource/en/datasheet/lsm6dsv320x.pdf) · [ISM6HG256X](https://www.st.com/resource/en/datasheet/ism6hg256x.pdf) |
-| `INA234` | `0x40–0x43`, `0x48–0x4B` | `0x3E → 0x5449`, then `0x3F → 0xA480` | [INA234](https://www.ti.com/lit/ds/symlink/ina234.pdf) |
+| `INA/SGM` | `0x40-0x42`, `0x48-0x4A` | Read `0x3E = 0x5449` and `0x3F = 0xA480` high byte first, sending STOP after each selector. INA234 and SGM843 share both words. | [INA234](https://www.ti.com/lit/ds/symlink/ina234.pdf), [SGM843](https://www.sg-micro.com/rect/assets/28d3868a-c895-4e26-8e1c-1d08a7811027/SGM843.pdf) |
+| `INA234` | `0x43`, `0x4B` | `0x3E = 0x5449`, then `0x3F = 0xA480`. These two straps are documented for INA234. | [INA234](https://www.ti.com/lit/ds/symlink/ina234.pdf) |
 | `INA260` | `0x40–0x4F` | `0xFE → 0x5449`, then `0xFF → 0x2270` (mask `0xFFF0`) | [INA260](https://www.ti.com/lit/ds/symlink/ina260.pdf) |
 | `TMP401` | `0x4C` | `0xFE → 0x55`, then `0xFF → 0x11` | [TMP401](https://www.ti.com/lit/ds/symlink/tmp401.pdf) |
 | `TMP422` | `0x4C–0x4F` | `0xFE → 0x55`, then `0xFF → 0x22` | [TMP422](https://www.ti.com/lit/ds/symlink/tmp422.pdf) |
@@ -436,7 +437,7 @@ At 7-bit address `0x09`, use SMBus Read Word with a repeated START. Read the man
 |---|---|---|---|
 | `BQ ID06` | `0x09` | `0x0006` with manufacturer `0x0040` is shared by BQ24745 and BQ24747. | [TI BQ24745](https://www.ti.com/lit/ds/symlink/bq24745.pdf) · [TI BQ24747](https://e2e.ti.com/cfs-file/__key/telligent-evolution-components-attachments/00-196-01-00-00-90-37-14/bq24747.pdf) |
 | `BQ24800` | `0x09` | `0x0038` with manufacturer `0x0040`. | [TI BQ24800](https://www.ti.com/lit/ds/symlink/bq24800.pdf) |
-| `BQ24810` | `0x09` | `0x0008` with TI manufacturer word `0x0040`. | [TI BQ24810](https://www.ti.com/lit/ds/symlink/bq24810.pdf) |
+| `BQ/SGM 08` | `0x09` | SMBus Read Word at `0xFE` and `0xFF` matches `0x0040` and `0x0008`, shared by BQ24810 and SGM41535. | [BQ24810](https://www.ti.com/lit/ds/symlink/bq24810.pdf), [SGM41535](https://www.sg-micro.com/rect/assets/99ce5509-8959-478c-ab1f-cfbbe87b9267/SGM41535.pdf) |
 | `ISL ID01` | `0x09` | `0x0001` with manufacturer `0x0049` is shared by ISL88731, ISL88731A, ISL88731C and ISL95871C. | [ISL88731](https://www.renesas.com/en/document/dst/isl88731-datasheet) · [ISL88731A](https://www.renesas.com/en/document/dst/isl88731a-datasheet) · [ISL88731C](https://www.renesas.com/en/document/dst/isl88731c-datasheet) · [ISL95871C](https://www.renesas.com/en/document/dst/isl95871c-datasheet) |
 | `ISL9518x` | `0x09` | `0x0002` with manufacturer `0x0049` for the ISL9518 family. | [Intersil ISL9518/ISL9518A](https://www.mouser.com/datasheet/2/465/fn6775-64425.pdf) |
 | `MAX ID08` | `0x09` | `0x0008` with manufacturer `0x004D` is shared by MAX17035, MAX17435, MAX17535, MAX8731 and MAX8731A. Use the manufacturer and device words in the command table, which corrects the reversed assignment in the serial-interface overview. | [Maxim MAX17035/MAX17435/MAX17535](https://datasheet.octopart.com/MAX17035ETG%2B-Maxim-Integrated-datasheet-180623941.pdf) · [Analog Devices MAX17435/MAX17535](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX17435-MAX17535.pdf) · [MAX8731](https://studylib.net/doc/18833275/max8731-ds) · [MAX8731A](https://www.analog.com/media/en/technical-documentation/data-sheets/max8731a.pdf) |
@@ -695,6 +696,7 @@ At `0x4C`, use SMBus Read Byte to require `0x47` from `0xFE` and `0x01` from `0x
 | `NCP6343` | `0x10`, `0x14`, `0x18`, `0x1C` | Require product ID `0x12` from `0x03` and a zero upper nibble in the feature ID at `0x05`. | [NCP6343](https://www.onsemi.com/download/data-sheet/pdf/ncp6343-d.pdf) |
 | `NCV6336` | `0x10`, `0x14`, `0x18`, `0x1C` | Read product ID `0x15` at `0x03` and require zero in the low nibble of feature register `0x05` for the documented configuration. | [NCV6336BM](https://www.onsemi.com/download/data-sheet/pdf/ncv6336bm-d.pdf) |
 | `NCV6356` | `0x10`, `0x14`, `0x18`, `0x1C`, `0x60`, `0x64`, `0x68`, `0x6C` | Read `0x03-0x04` with repeated START and require product ID `0x20` and final-silicon revision `0x01`. The configuration table and register maps confirm `0x20` despite the conflicting binary text in Table 16. The probe covers the documented C, B and Q configurations and factory address options. | [NCV6356](https://www.onsemi.com/pdf/datasheet/ncv6356-d.pdf) |
+| `NCV91300` | `0x10`, `0x14`, `0x18`, `0x1C`, `0x60`, `0x64`, `0x68`, `0x6C` | Read `0x06-0x07` with repeated START for product and revision bytes `93 85`. Require feature ID nibble `1` at `0x08` for the documented configuration. | [NCV91300](https://www.onsemi.com/download/data-sheet/pdf/ncv91300-d.pdf) |
 
 ### Analog Devices power sequencer
 
