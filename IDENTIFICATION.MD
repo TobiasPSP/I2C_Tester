@@ -1052,6 +1052,18 @@ The ID reads use repeated START.
 | `HMP8117` | `0x44-0x45` | Read `0x00 = 0x17` with repeated START. | [HMP8117](https://datasheet4u.com/pdf-down/H/M/P/HMP8117_IntersilCorporation.pdf) |
 | `HMP8154 / HMP8156A` | `0x20-0x21` | The common read-only ID at `0x00` is `0x54`. Deferred because selecting the register can change PCF8574 outputs on either address. | [HMP8154/HMP8156A](https://www.mouser.com/datasheet/2/698/intersil_hmp8154-56a-1277484.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
 
+### Hynix, MagnaChip and ST image sensors
+
+| Device | I²C address | Verification sequence | Primary sources |
+| --- | --- | --- | --- |
+| `HV7131GP` | `0x11` | Read `0x00 = 0x40` with repeated START. The camera must already have its required clock and reset signals. | [Manufacturer datasheet](https://forum.motofan.ru/index.php?act=Attach&id=68042&s=f379196e47c71318069aca7802a17c36&type=post) |
+| `HV7131RP` | `0x11` | Read `0x00 = 0x42` with repeated START. The camera must already have its required clock and reset signals. | [Manufacturer datasheet](https://datasheet.datasheetarchive.com/originals/library/Datasheet-028/DSA00494034.pdf) |
+| `HV7151SP` | `0x11` | Read `0x00 = 0x50` with repeated START. The camera must already have its required clock and reset signals. | [Manufacturer datasheet](https://datasheet.datasheetarchive.com/originals/library/Datasheet-015/DSA00261329.pdf) |
+| `HV7161SPA2` | `0x11` | Read `0x00 = 0x61` with repeated START. The camera must already have its required clock and reset signals. | [Manufacturer datasheet](https://pdf.dzsc.com/HV7/HV7161SPA2.pdf) |
+| `VG6640` | `0x10` | Deferred. Read-only model ID is `02 80` at `0x0000-0x0001`. Its two-byte selector can instead become I²C control data on a Si470x tuner at the same address. | [Manufacturer documentation](https://www.st.com/resource/en/datasheet/vg6640.pdf) |
+| `VL6524 / VS6524` | `0x10` | Deferred. Both report `02 0C` at `0x0001-0x0002`. Their two-byte selector can instead become I²C control data on a Si470x tuner at the same address. | [Manufacturer documentation](https://media.digikey.com/pdf/Data%20Sheets/ST%20Microelectronics%20PDFS/Vx6524.pdf) |
+| `VD6803` | `0x10 (catalog)` | Deferred. The public manufacturer brief does not document the catalog ID `0x0323` or the transaction required to read it. | [Manufacturer documentation](https://lb-pub.se.aws.datasheetarchive.com/?q=st+img) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
