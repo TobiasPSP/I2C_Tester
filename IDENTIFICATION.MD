@@ -765,6 +765,13 @@ The TUSB422 reports vendor ID `0x0451` and product ID `0x0422`. The scan skips i
 | `RT3645BE` | `0x60-0x63` | Read `0xFE = 0x45` with repeated START. The product ID is global and needs no page selection. The scan skips `0x20-0x23` because the selector can drive the PCF8574 output latch. | [RT3645BE](https://www.richtek.com/assets/product_file/RT3645BE/RT3645BE_DS-02.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
 | RT3674AJ, RT3674FE | `0x20-0x23` | Read-only model codes at `0xFC` are `0x03` and `0x01`, respectively. The scan skips both because the register selector can drive the PCF8574 output latch at every strap option. | [RT3674AJ](https://www.richtek.com/content/dam/richtek/data/en/resources/product-specifications/rt36/rt3674aj/product-data-sheets/pdf/RT3674AJ_DS-00.pdf), [RT3674FE](https://www.richtek.com/content/dam/richtek/data/en/resources/product-specifications/rt36/rt3674fe/product-data-sheets/pdf/RT3674FE_DS-00.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
 
+### SMSC temperature and Fairchild light sensors
+
+| Device | 7-bit address | Probe and disposition | Manufacturer source |
+| --- | --- | --- | --- |
+| `EMC1033` | `0x4C–0x4D` | SMBus Read Byte requires manufacturer `0xFE → 0x5D` and product `0xFD → 0x0B`. The scan skips strap options `0x3C–0x3D` because selecting a register can change PCF8574A outputs. | [SMSC EMC1033, Table 1.2 and Sections 3.2 and 5.13–5.14](https://media.digikey.com/pdf/Data%20Sheets/SMSC/EMC1033_DS_Rev1.2.pdf#page=3), [PCF8574A](https://www.ti.com/lit/ds/symlink/pcf8574a.pdf) |
+| FLD00042, FLD00050 | `0x23` | Shared footprint. Model nibble at `0x86` is `0x8` and manufacturer byte `0x87` is `0x05`. The scan defers this family because the register selector can change PCF8574 outputs. | [Fairchild FLD00042](https://www.mouser.com/datasheet/2/149/FLD00042-93652.pdf), [Fairchild FLD00050](https://www.mouser.com/datasheet/2/149/FLD00050-111683.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
