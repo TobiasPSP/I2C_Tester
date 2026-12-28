@@ -1000,6 +1000,20 @@ Implemented register reads use repeated START.
 | `ICM45605` | `0x68-0x69` | Read WHO_AM_I at `0x72` and require `0xE5`. | [ICM45605 datasheet](https://www.farnell.com/datasheets/4420394.pdf) |
 | `HM0360` | `0x24, 0x25, 0x34, 0x35` | The 16-bit register selectors `0x0000-0x0001` return `03 60`. At `0x24/0x25` these selector bytes can change PCF8574 outputs. At `0x34/0x35` the second selector byte can be treated as register data by other responders with an 8-bit register map. Automatic probing is deferred. | [HM0360 datasheet](https://core-electronics.com.au/attachments/localcontent/Pre-HM0360_DS_preliminary_v04__Ltd_407390b13d9.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf), [TAS5711](https://www.ti.com/lit/ds/symlink/tas5711.pdf) |
 
+### Richtek and Nuvoton audio devices
+
+Implemented probes use repeated START.
+
+| Device | I²C address | Verification sequence | Primary sources |
+| --- | --- | --- | --- |
+| `RT9120` | `0x1A-0x1B` | Read two bytes from `0x00` and check for high byte `0x42`, as used by the Linux driver. The catalog value `0x5143` belongs to RT9120E. | [RT9120](https://uploadcdn.oneyac.com/upload/document/1758008348929_1299.pdf), [Richtek Linux driver](https://github.com/torvalds/linux/blob/master/sound/soc/codecs/rt9120.c) |
+| `RT9120E` | `0x18-0x1B` | Read `0x00` and require wire bytes `51 43`. | [RT9120E](https://www.richtek.com/assets/product_file/RT9120E/RT9120E_DS-00.pdf) |
+| `RT9120S` | `0x18-0x1B` | Read `0x00` and require wire bytes `43 03`. | [RT9120S](https://www.richtek.com/assets/product_file/RT9120S/DS9120S-00.pdf) |
+| `NAU audio` | `0x1A` | Select register `0x3F` using the shifted selector byte `0x7E` and read `00 1A`. This readback is shared across Nuvoton audio chips, including NAU8401 and NAU88C22. | [NAU8401](https://www.nuvoton.com/export/resource-files/DS_NAU8401_DataSheet_EN_Rev2.6.pdf), [NAU88C22](https://www.nuvoton.com/export/resource-files/DS_NAU88C22_DataSheet_EN_Rev1.6.pdf) |
+| `RT9120M` | `0x1A-0x1B` | The datasheet lists `0x00 = 0x10`. That value can also represent a clock-format status on other audio parts at these addresses. Deferred pending a corroborating fingerprint. | [RT9120M](https://www.richtek.com/assets/product_file/RT9120M/DS9120M-00.pdf) |
+| `RT9114B / RT9114C` | `0x1A-0x1B` | The RT9114C datasheet documents `0x01 = 0x10`. The catalog lists the same byte for RT9114B, whose public datasheet did not provide a matching identification field. The byte also overlaps the DS100DF410 ID field. Deferred pending a corroborating fingerprint. | [RT9114B](https://datasheet.lcsc.com/datasheet/pdf/1cea94a341d4cf3a38c533c37d37a3c7.pdf), [RT9114C](https://www.richtek.com/content/dam/richtek/data/en/resources/product-specifications/rt91/rt9114c/product-data-sheets/pdf/DS9114C-01.pdf) |
+| `NAU88L21` | `0x1B, 0x54` | The vendor documents a two-byte register selector and an ID at `0x0058`. At these addresses the second selector byte can become data for a different responder that uses a one-byte selector, including 8-bit-address EEPROMs at `0x54`. Automatic probing is deferred. | [NAU88L21](https://www.nuvoton.com/export/resource-files/en-us--DS_NAU88L21_DataSheet_EN_Rev3.7.pdf), [Microchip 24LC02B](https://www.microchip.com/en-us/product/24lc02b) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
