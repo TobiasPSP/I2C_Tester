@@ -31,7 +31,7 @@ Addresses are 7-bit. An acknowledgement establishes that an address is occupied.
 | HDC1050 / HDC1080 | `0x40` | Read two bytes from `0xFE` and expect `0x5449`, then read two from `0xFF` and expect `0x1050`. The two parts share this signature and display as **HDC10x0**. [HDC1050](https://www.ti.com/lit/ds/symlink/hdc1050.pdf) · [HDC1080](https://www.ti.com/lit/ds/symlink/hdc1080.pdf) | Implemented |
 | HTS221 | `0x5F` | Read one byte from `0x0F` and expect `0xBC`. [ST datasheet](https://www.st.com/resource/en/datasheet/hts221.pdf) | Implemented |
 | INA219 | `0x40–0x4F` | Read two bytes from 0x00 and compare with 0x399F. Upstream checks the reset configuration. [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Upstream probe |
-| LIS3DH / LSM303AGR accelerometer | `0x18`, `0x19` | Read one byte from `0x0F` and expect `0x33`. The LSM303AGR accelerometer shares the ID at `0x19`, so the tester shows `ST ACC33`. Match other candidates separately if they share the signature. [LIS3DH](https://www.st.com/resource/en/datasheet/lis3dh.pdf) · [LSM303AGR](https://www.st.com/resource/en/datasheet/lsm303agr.pdf) | Implemented |
+| LIS3DH / LSM303AGR accelerometer / RT3000 | `0x18`, `0x19` | Read one byte from `0x0F` and expect `0x33`. The LIS3DH uses either address. The LSM303AGR accelerometer and RT3000 share the same ID at `0x19`, which displays `ACC33`. The tester tries repeated START and, on no match at `0x19`, the pointer-STOP transaction shown by Richtek. At `0x18` it displays `ST ACC33`. [LIS3DH](https://www.st.com/resource/en/datasheet/lis3dh.pdf) · [LSM303AGR](https://www.st.com/resource/en/datasheet/lsm303agr.pdf) · [Richtek RT3000](https://www.richtek.com/assets/product_file/RT3000A%3DRT3000B%3DRT3000C/DS3000ABC-00.pdf) | Implemented |
 | LIS3DSH | `0x1D`, `0x1E` | Read one byte from `0x0F` and expect `0x3F`. [ST datasheet](https://www.st.com/resource/en/datasheet/lis3dsh.pdf) | Implemented |
 | LM8330 | Address not filtered upstream | Read two bytes from 0x80 and compare with 00 84. The second byte is a software-revision signature. [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Upstream probe |
 | LPS25H | `0x5C`, `0x5D` | Read one byte from `0x0F` and expect `0xBD`. This is also the LPS25HB signature, so the tester shows `LPS25Hx`. [ST datasheet](https://www.st.com/resource/en/datasheet/lps25h.pdf) | Implemented |
@@ -543,6 +543,7 @@ The AD7143 and AD7147-1 use the two-byte pointer `00 17` to read the device ID, 
 
 | Device | 7-bit I2C address | Identification or review outcome | Manufacturer datasheet |
 | --- | --- | --- | --- |
+| `AW99703` | `0x36` | Read `0x00` and require chip ID `0x03`. The board must hold HWEN high for the device to respond. | [Awinic AW99703](https://doc.awinic.com/doc/202403/4635fa96-003b-4dd8-ad18-b47173a9429f.pdf) |
 | `AW2026` | `0x64` | Read `0x00` and require `0x31`. The tester sends only the pointer and reads the ID byte. | [AW2026](https://uploadcdn.oneyac.com/attachments/files/brand_pdf/awinic/7E/88/AW2026DNR.pdf) |
 | `AW3643`, `AW36413` | `0x63`, `0x6B`, respectively | Read one byte each from `0x00` and `0x0C`. Both require `0x36` and `0x12`. The documented fixed address distinguishes these two models. | [AW3643](https://datasheet.lcsc.com/lcsc/2410121516_AWINIC-Shanghai-Awinic-Tech-AW3643CSR_C506186.pdf), [AW36413](https://manuals.plus/m/dce339a04db5f329335bd07d29b2234bc9c27a63382eb71737f0220720ccc8c9.pdf) |
 | `AW36423`, `AW36428` | `0x63` | Read `0x00` and require `0x17`. Read `0x10` and distinguish AW36423 (`0x81`) from AW36428 (`0x98`). | [AW36423](https://atta.szlcsc.com/upload/public/pdf/source/20190701/C401012_AF95752CC8BE1A65CDE7DB7F37475973.pdf), [AW36428](https://cdn.semikey.com/upload/pdfs/ba/97/ba9735bb0f66cd4d2349fef6d7cc78a4.pdf) |
@@ -655,6 +656,20 @@ The listed device ID lives in memory table `0x02`. The datasheets specify passwo
 | LTR-X1503, LTR-X150P | `0x23` | Part and revision register `0xB3` defaults to `0x9C` on both variants. | [LTR-X1503](https://optoelectronics.liteon.com/upload/download/DS86-2021-0015/LTR-X1503%20Final%201.3.PDF), [LTR-X150P](https://optoelectronics.liteon.com/upload/download/DS86-2021-0040/LTR-X150P%20Final-Rev1.2.PDF) |
 
 The generic scan skips these transactions because the pointer byte can instead drive the output latch of a PCF8574 at `0x23` or a PCF8574A at `0x3A` or `0x3B`. [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf), [PCF8574A](https://www.ti.com/lit/ds/symlink/pcf8574a.pdf)
+
+### Sensortek proximity sensors
+
+Select register `0x3E`, issue STOP, then read one byte and compare the documented read-only product ID.
+
+| OLED label | 7-bit I2C address | Product ID | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `STK3331A` | `0x47` | `0x5E` | [STK3331A](https://datasheet.lcsc.com/lcsc/2101081835_SENSORTEK-STK3331-A_C966920.pdf) |
+| `STK3337X` | `0x47` | `0x5F` | [STK3337X](https://datasheet.lcsc.com/datasheet/pdf/104450e905cf3e92ab56a8afe934bcc3.pdf?productCode=C966923) |
+| `STK33B62` | `0x48` | `0x52` | [STK33B62](https://atta.szlcsc.com/upload/public/pdf/source/20250626/67312CD81138602067C6AB8F05E8F618.pdf) |
+
+### GMT and Silicon Standard thermal monitors
+
+At `0x4C`, use SMBus Read Byte to require `0x47` from `0xFE` and `0x01` from `0xFF`. The two manufacturers document the same pair for G781 and SS8018, so the tester displays `G781/8018`. [GMT G781](https://mobilluk.com.ua/wp-content/uploads/2024/09/G781.pdf), [Silicon Standard SS8018](https://dtsheet.com/doc/709626/ssc-ss8018tr)
 
 ## Adding a detector
 
