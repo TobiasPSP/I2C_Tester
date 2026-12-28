@@ -1064,6 +1064,15 @@ The ID reads use repeated START.
 | `VL6524 / VS6524` | `0x10` | Deferred. Both report `02 0C` at `0x0001-0x0002`. Their two-byte selector can instead become I²C control data on a Si470x tuner at the same address. | [Manufacturer documentation](https://media.digikey.com/pdf/Data%20Sheets/ST%20Microelectronics%20PDFS/Vx6524.pdf) |
 | `VD6803` | `0x10 (catalog)` | Deferred. The public manufacturer brief does not document the catalog ID `0x0323` or the transaction required to read it. | [Manufacturer documentation](https://lb-pub.se.aws.datasheetarchive.com/?q=st+img) |
 
+### Renesas, ROHM, Will Semiconductor and Tempo Semiconductor chips
+
+| Device | I²C address | Verification sequence | Primary sources |
+| --- | --- | --- | --- |
+| `ISL78229` | `0x4C-0x4F` | PMBus Read Word at `0xAD` returns device ID `0x8229`. Compare wire bytes `29 82`. | [Manufacturer datasheet](https://www.renesas.com/en/document/dst/isl78229-datasheet#page=56), [SMBus Read Word](https://smbus.org/specs/SMBus_3_2_20220112.pdf#page=41) |
+| `BD6164GUT` | `0x30` | Read `0x00 = 0x53` with repeated START. High nibble `5` is the manufacturer and low nibble `3` is the model. | [Manufacturer datasheet](https://www.mouser.com/datasheet/2/348/bd6164gut-e-1874113.pdf) |
+| `WL2868C` | `0x2F` | At the default address, read the documented WL2868C ID bytes `0x00 = 0x82` and `0x01 = 0x33`. The ID describes the documented family. | [Manufacturer datasheet](https://www.omnivision-group.com/files/product/files/WL2868C-V1.4.pdf) |
+| `ACS32201` | `0x6A` | Read the low ID byte `0x7D = 0x32` and high ID byte `0x7E = 0x01` at the default address. | [Manufacturer datasheet](https://temposemi.com/wp-content/uploads/docs/ACS3220Rev1_6.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
