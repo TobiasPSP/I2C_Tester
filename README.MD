@@ -96,7 +96,7 @@ The INA228 detector checks the chip IDs, exercises the accumulator clear command
 
 Use an isolated bench breakout. The probe deliberately erases stored charge and energy counts, can clear latched alerts and overflow flags, and interrupts conversions while checking and restoring settings. Successful verification supports functional compatibility. Breakout provenance requires separate evidence. See [the detailed INA228 checks and bench procedure](IDENTIFICATION.MD#ina228-behavior-checks).
 
-If no fingerprint matches and a device still responds, the OLED previews the first three alphabetical candidates for the first responding address, each marked **CANDIDATE**, then holds the total **CANDIDATES** count. USB serial at 115200 baud lists every candidate for each responding address. These are address-only possibilities. The list is alphabetical and makes no ranking by likelihood.
+If no fingerprint matches and a device still responds, the OLED previews the first three alphabetical candidates for the first responding address, each with a trailing **?**, then holds the total count with a **?**. The address appears below each preview and the count. USB serial at 115200 baud lists every candidate for each responding address. These are address-only possibilities. The list is alphabetical and makes no ranking by likelihood.
 
 For a bench ADS1115 with default settings, the tester samples the analog inputs and checks the low four result bits. An unresolved shared ADS signature is shown as **ADS1x15?**. The address by itself is only a candidate, as several models can respond at `0x48`.
 

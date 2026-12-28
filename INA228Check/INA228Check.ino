@@ -1305,21 +1305,23 @@ void showAddressCandidates(uint8_t address, bool previewOnOled) {
   }
 
   constexpr uint32_t maxPreview = 3;
+  char addressLabel[5];
+  snprintf(addressLabel, sizeof(addressLabel), "0x%02X", unsigned(address));
   for (uint32_t index = first; index < end && index - first < maxPreview; ++index) {
     const char *name = AddressCatalog::names[AddressCatalog::nameIndices[index]];
     // At most eight 9 px glyphs fit on the 72 px OLED.
     char preview[9];
-    if (strlen(name) >= sizeof(preview)) {
-      snprintf(preview, sizeof(preview), "%.7s~", name);
+    if (strlen(name) >= sizeof(preview) - 1) {
+      snprintf(preview, sizeof(preview), "%.6s~?", name);
     } else {
-      snprintf(preview, sizeof(preview), "%s", name);
+      snprintf(preview, sizeof(preview), "%s?", name);
     }
-    showDisplay(preview, true, "CANDIDATE");
+    showDisplay(preview, true, addressLabel);
     delay(scanAddressDisplay_ms);
   }
   char countLabel[8];
-  snprintf(countLabel, sizeof(countLabel), "%lu", static_cast<unsigned long>(count));
-  showDisplay(countLabel, true, "CANDIDATES");
+  snprintf(countLabel, sizeof(countLabel), "%lu?", static_cast<unsigned long>(count));
+  showDisplay(countLabel, true, addressLabel);
 }
 
 void runTest() {
