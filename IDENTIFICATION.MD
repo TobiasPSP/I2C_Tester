@@ -693,6 +693,16 @@ At `0x4C`, use SMBus Read Byte to require `0x47` from `0xFE` and `0x01` from `0x
 | `NCP6336BS` | `0x1C` | Require production product ID `0x1F` in `0x03` and feature ID `0x08` or `0x09` in `0x05`, as documented for the two default configurations. | [NCP6336BS](https://datasheet.ersaelectronics.com/static/datasheets/onsemi/onsemi-ncp6336bsnfcct1g.pdf) |
 | `NCP6343` | `0x10`, `0x14`, `0x18`, `0x1C` | Require product ID `0x12` from `0x03` and a zero upper nibble in the feature ID at `0x05`. | [NCP6343](https://www.onsemi.com/download/data-sheet/pdf/ncp6343-d.pdf) |
 
+### Analog Devices power sequencer
+
+| OLED label | 7-bit I2C address | Identification probe | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `LTC2937` | `0x37`, `0x40-0x51` | SMBus Read Word command `0x31` returns the read-only device ID `0x2937` as wire bytes `37 29`. The scan skips `0x38-0x3F` because selecting the command can change PCF8574A outputs. | [LTC2937](https://www.analog.com/media/en/technical-documentation/data-sheets/LTC2937.pdf), [PCF8574A](https://www.ti.com/lit/ds/symlink/pcf8574a.pdf) |
+
+### onsemi multiphase controllers
+
+The NCP4206 and NCP4208 share manufacturer byte `0x41` at command `0x99` and model word `0x0208` at `0x9A`. Both are deferred because the command bytes can drive the output latch of a PCF8574 at their address `0x20`. [NCP4206](https://www.onsemi.com/download/data-sheet/pdf/ncp4206-d.pdf), [NCP4208](https://www.onsemi.com/download/data-sheet/pdf/ncp4208-d.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf)
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.

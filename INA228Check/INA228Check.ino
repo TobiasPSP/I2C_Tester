@@ -859,6 +859,9 @@ constexpr DeviceId deviceIds[] = {
   {"IR38064", "POWER", 0x10, 0x1F, {0x16, 1, 0x00FF, 0x0034}, {}, nullptr},
   // Infineon PMBus Block Read returns a count of one followed by the part ID.
   {"IR38163", "POWER", 0x40, 0x4F, {0xAD, 2, 0xFFFF, 0x0163}, {}, nullptr},
+  // LTC2937 Read Word sends the low byte first. Skip PCF8574A addresses.
+  {"LTC2937", "POWER", 0x37, 0x37, {0x31, 2, 0xFFFF, 0x3729}, {}, nullptr},
+  {"LTC2937", "POWER", 0x40, 0x51, {0x31, 2, 0xFFFF, 0x3729}, {}, nullptr},
   {"IR38164", "POWER", 0x40, 0x4F, {0xAD, 2, 0xFFFF, 0x016D}, {}, nullptr},
   {"NCP6335x", "POWER", 0x10, 0x10, {0x03, 1, 0x00FF, 0x0010}, {}, nullptr},
   {"NCP6343", "POWER", 0x10, 0x10, {0x03, 1, 0x00FF, 0x0012}, {0x05, 1, 0x00F0, 0x0000}, nullptr},
