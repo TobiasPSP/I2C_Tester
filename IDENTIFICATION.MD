@@ -499,6 +499,20 @@ These probes select WIA1 at register `0x00` and use the documented repeated-STAR
 | `AK9752` | `0x64` | `48 14` | [AK9752](https://download.mikroe.com/documents/datasheets/AK9752AE.pdf) |
 | `AK9754` | `0x60–0x62`, `0x64–0x66`, `0x68–0x69` | `48 15` | [AK9754](https://media.digikey.com/pdf/Data%20Sheets/AKM%20Semiconductor%20Inc.%20PDFs/AK9754_6-20-18.pdf) |
 
+### Audio and capacitive touch
+
+| OLED label | 7-bit I2C address | Identification probe | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `ADAU7118` | `0x14–0x17` | Read the vendor and two device ID registers `0x00`, `0x01`, and `0x02`. Require `0x41`, `0x71`, and `0x18`, respectively. Standalone hardware mode has no I2C interface. | [Analog Devices ADAU7118](https://www.analog.com/media/en/technical-documentation/data-sheets/ADAU7118.pdf) |
+| `AT42QT1070` | `0x1B` | Select `0x00`, issue STOP, then read one byte and require `0x2E`. A register read can release a pending CHANGE indication if the status bytes have already returned to their original state. | [Microchip AT42QT1070](https://www.microchip.com/content/dam/mchp/documents/OTH/ProductDocuments/DataSheets/Atmel-9596-AT42-QTouch-BSW-AT42QT1070_Datasheet.pdf) |
+
+### TI analog monitoring and control
+
+| OLED label | 7-bit I2C address | Identification probe | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `AMC/AFE` | `0x2C–0x2F`, `0x61–0x62`, `0x64–0x65` | Select `0x6C` and read two bytes with repeated START, high byte first. Require `0x1220`. The signature is shared by AMC7812 and AFE11612-SEP. | [AMC7812](https://www.mouser.com/datasheet/2/405/1/amc7812-3373465.pdf), [AFE11612-SEP](https://www.ti.com/lit/ds/symlink/afe11612-sep.pdf) |
+| `AMC7812B` | `0x2C–0x2F`, `0x61–0x62`, `0x64–0x65` | Use the same ID read and require `0x1221`. | [AMC7812B](https://www.mouser.com/datasheet/2/405/1/amc7812b_pdf_3fts_3d1704225313533_26ref_url_3dhttp-3373857.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
