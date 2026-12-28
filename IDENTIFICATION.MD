@@ -814,6 +814,13 @@ At either strap address, read each 16-bit ID with a repeated START and the most 
 
 Use a breakout with onboard 3.3 V I2C level shifting. The bare chip's VDDIO operating range is 1.71–1.95 V. [TDK electrical specifications](https://invensense.tdk.com/wp-content/uploads/2021/07/DS-000189-ICM-20948-v1.4.pdf), [Adafruit level-shifted breakout](https://www.adafruit.com/product/4554), [SparkFun level-shifted breakout](https://learn.sparkfun.com/tutorials/sparkfun-9dof-imu-icm-20948-breakout-hookup-guide)
 
+### TI video bridge and programmable PMIC
+
+| Device | 7-bit address | Probe | Manufacturer sources |
+| --- | --- | --- | --- |
+| `DS90UR910` | `0x36`, `0x37` | Read two bytes from `0x30` and two from `0x32` with repeated START. Require `5F 55 52 39`, the first four read-only ID characters. The scan omits `0x3C` and `0x3D` because selecting a register can change PCF8574A outputs. | [TI DS90UR910-Q1](https://www.ti.com/lit/ds/symlink/ds90ur910-q1.pdf#page=24), [PCF8574A](https://www.ti.com/lit/ds/symlink/pcf8574a.pdf) |
+| `TPS6521905` | `0x30` | Match the documented factory configuration with three repeated-START reads. Require `0x00[7:6] = 2`, `0x01 = 0x05`, and `0x26[6:0] = 0x30`. A reprogrammed address or CRC-enabled interface can prevent detection. | [TI TPS6521905-Q1, Figure 6-9 and Sections 6.6 and 6.8](https://www.ti.com/lit/ds/symlink/tps6521905-q1.pdf#page=64) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
