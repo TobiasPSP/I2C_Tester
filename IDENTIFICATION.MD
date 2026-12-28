@@ -282,6 +282,13 @@ The OPT3001, OPT3004, OPT3005, OPT3006 and OPT3007 catalog entries are deferred.
 | `MMA8450Q` | `0x1C–0x1D` | Read `0x0F` with repeated START and require the documented factory NVM value `0xC6`. | [NXP MMA8450Q](https://www.nxp.com/docs/en/data-sheet/MMA8450Q.pdf) |
 | `MC3416x` | `0x4C`, `0x6C` | Read `0x18` with repeated START and require `0xA0`. MC3416 and MC3416-P share the signature. | [MEMSIC MC3416](https://www.memsic.com/Public/Uploads/uploadfile/files/20220522/MC3416Datasheet%28APS-045-0020v2.2%29.pdf) · [MEMSIC MC3416-P](https://www.memsic.com/Public/Uploads/uploadfile3/files/20230418/MC3416-PDatasheet%28APS-045-0020v2.2.1%29.pdf) |
 | `MC363x` | `0x4C`, `0x6C` | Read `0x18` with repeated START and require `0x71`. MC3630 and MC3632 share the signature. The probe works at either configured address. | [MEMSIC MC3630](https://www.memsic.com/Public/Uploads/uploadfile/files/20220119/MC3630Datasheet.pdf) · [MEMSIC MC3632](https://www.memsic.com/Public/Uploads/uploadfile/files/20220119/MC3632Datasheet.pdf) |
+| `KX022A` | `0x1E–0x1F` | Read `0x0F` and require default `WHO_AM_I` byte `0xC8` for KX022ACR-Z. A custom factory-programmed ID can differ. | [ROHM KX022ACR-Z](https://fscdn.rohm.com/kionix/en/datasheet/kx022acr-z-e.pdf) |
+| `QMA6100P` | `0x12–0x13` | Read `0x00` and require the documented `CHIP_ID` value `0x90`. | [QST QMA6100P](https://qstcorp.com/upload/pdf/202203/13-52-20%20QMA6100P%20Preliminary%20Datasheet%20Rev.%20A1_SPImode03.pdf) |
+| `STK8321` | `0x0F`, `0x1F` | Read `0x00` and require `CHIP_ID → 0x21`. The two addresses are selected by the SA0 pin. | [Sensortek STK8321](https://uploadcdn.oneyac.com/attachments/files/brand_pdf/sensortek/STK8321.pdf) |
+| `STK8BA58` | `0x18` | Read `0x00` and require `CHIP_ID → 0x87`. | [Sensortek STK8BA58](https://picoboy.de/files/STK8BA58.pdf) |
+| `MSA ID13` | `0x62` | Read `0x01` and require `PARTID → 0x13`. MEMSensing MSA311 and MSA321 share this address and ID. | [MSA311](https://cdn-shop.adafruit.com/product-files/5309/MSA311-V1.1-ENG.pdf) · [MSA321](https://datasheet.lcsc.com/datasheet/pdf/159e96b29fd5510b466fe71c5552a830.pdf?productCode=C51928205) |
+| `MPU30x0` | `0x68–0x69` | Read `WHO_AM_I` at `0x00` and match the factory address field while ignoring bit 0. The MPU-3000 and MPU-3050 share this register layout. A device with a reprogrammed address field can return a different value. | [TDK InvenSense MPU-3050](https://product.tdk.com/system/files/dam/doc/product/sensor/mortion-inertial/gyro/data_sheet/ps-mpu-3050a-00-v2-7.pdf) · [MPU-30x0 register map](https://www.cdiweb.com/datasheets/invensense/rm-mpu-3000a.pdf) |
+| `INV ID68` | `0x68–0x69` | Read `WHO_AM_I` at `0x75` and require `0x68`. This signature is shared by the ISZ-2510 gyroscope and MPU-6000/6050 motion sensors. | [InvenSense ISZ-2510](https://invensense.tdk.com/wp-content/uploads/2016/10/PS-IXZ-2510A-00-v1-1.pdf) · [InvenSense MPU-6000/6050](https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-Register-Map.pdf) |
 | `BMA530` | `0x18` | `0x00 → 0xC2` | [BMA530](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bma530-ds000.pdf) |
 | `BMA580` | `0x18` | `0x00 → 0xC4` | [BMA580](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bma580-ds000.pdf) |
 | `ST IMU22` | `0x6A–0x6B` | `0x0F → 0x22` | [ISM330IS](https://www.st.com/resource/en/datasheet/ism330is.pdf) · [LSM6DSO16IS](https://www.st.com/resource/en/datasheet/lsm6dso16is.pdf) |
@@ -340,6 +347,7 @@ These TI parts use `0x6B`. Select `0x6F` and read one byte with a repeated START
 | `BMM350` | `0x14–0x15` | Select `0x00` and read three bytes with a repeated START. Discard the first two dummy bytes and require `0x33` in the third byte. For the 3.3 V tester, use a breakout rated for a 3.3 V supply. The bare chip's VDD range is 1.72–1.98 V. | [BMM350](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmm350-ds001.pdf) · [Example breakout](https://wiki.dfrobot.com/sen0622/) |
 | `FXLS8964` | `0x18–0x19` | Read one byte from `0x13` and require `0x84`. | [FXLS8964AF](https://www.nxp.com/docs/en/data-sheet/FXLS8964AF.pdf) |
 | `ST MAG40` | `0x1E` | Read one byte from `0x4F` and require `0x40`. This signature is shared by LIS2MDL and the LSM303AGR magnetometer. | [LIS2MDL](https://www.st.com/resource/en/datasheet/lis2mdl.pdf) · [LSM303AGR](https://www.st.com/resource/en/datasheet/lsm303agr.pdf) |
+| `HSCD008A` | `0x0C` | Read one byte from `0x0F` and require `0x49`. Read the two auto-incremented information bytes from `0x0D` and require `11 15`. These reads avoid the self-test response register. Hardware validation is pending. | [ALPS HSCDTD008A](https://www.mouser.com/datasheet/2/15/hscdtd008a_data-2885877.pdf) |
 | `ST GYRD4` | `0x6A–0x6B` | Read one byte from `0x0F` and require `0xD4`. This signature is shared by L3GD20 and the LSM330DLC gyroscope. | [L3GD20](https://www.st.com/resource/en/datasheet/l3gd20.pdf) · [LSM330DLC](https://www.st.com/resource/en/datasheet/lsm330dlc.pdf) |
 | `ST GYRD3` | `0x68–0x69` | Read one byte from `0x0F` and require `0xD3`. This signature is shared by A3G4250D and I3G4250D. Hardware validation is pending. | [A3G4250D](https://www.st.com/resource/en/datasheet/a3g4250d.pdf) · [I3G4250D](https://www.st.com/resource/en/datasheet/i3g4250d.pdf) |
 | `MAX21000` | `0x58–0x59` | Read one byte from `0x20` with a repeated START and require `0xB1`. The ID is in the common register bank, so the read works without bank selection. Hardware validation is pending. | [Maxim user guide, §§6.2, 6.7 and 12.1](https://www.analog.com/media/en/technical-documentation/user-guides/max21000-user-guide.pdf) |
@@ -437,6 +445,15 @@ The ADP1046, ADP1046A and ADP1046AW share device byte `0x3E → 0x46`. Their str
 | `FAN53880` | `0x35` | Read product byte `0x00 → 0x01` with repeated START at the documented default address. | [onsemi FAN53880](https://www.onsemi.com/download/data-sheet/pdf/fan53880-d.pdf) |
 | `MAX14690` | `0x28` | Read `ChipId` at `0x00` and require `0x01`. Read `ChipRev` at `0x01` and accept documented revisions `0x02` and `0x03`. | [Analog Devices MAX14690](https://www.analog.com/media/en/technical-documentation/data-sheets/max14690.pdf) |
 | `MAX147xx` | `0x2A` | Read `ChipId` at `0x00` and require `0x01`. Read `ChipRev` at `0x01` and accept documented revisions `0x01` and `0x02`. MAX14720 and MAX14750 have overlapping signatures. The datasheet lists `0x2A` for both. | [Analog Devices MAX14720/MAX14750](https://www.analog.com/media/en/technical-documentation/data-sheets/max14720-max14750.pdf) |
+
+Hardware validation is pending for these probes.
+
+### Sensor hub and QST IMU signatures
+
+| Firmware label | I²C address | Sequence | Manufacturer datasheet |
+|---|---|---|---|
+| `BHA260AB` | `0x28–0x29` | Read Fuser2 product ID `0x1C → 0x89` and revision `0x1D → 0x02` or `0x03`. Both registers are read-only and available without loading hub firmware. | [Bosch BHA260AB](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bha260ab-ds000.pdf) |
+| `QMI8658` | `0x6A–0x6B` | Read `WHO_AM_I` at `0x00` and require `0x05`, then require the shared documented revision `0x7C` at `0x01`. QMI8658A and QMI8658C share this signature. | [QST QMI8658A](https://www.qstcorp.com/upload/pdf/202512/13-52-25%20QMI8658A%20Datasheet%20Rev%20D.pdf) · [QST QMI8658C](https://www.qstcorp.com/upload/pdf/202210/13-52-27%20QMI8658C%20Datasheet%20Rev%20A%20%281%29.pdf) |
 
 Hardware validation is pending for these probes.
 
