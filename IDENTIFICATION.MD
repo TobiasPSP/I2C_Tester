@@ -368,10 +368,13 @@ These Microchip and SMSC devices share the 7-bit address `0x28`. Read the manufa
 | `LM89/99` | `0x4C–0x4D` | Read manufacturer byte `0xFE → 0x01`. Require `0xFF → 0x31` at `0x4C` or `0x34` at `0x4D` for the shared signatures. The LM89-1D revision `0x35` at `0x4D` also displays under this family. | [TI LM89](https://www.ti.com/lit/ds/symlink/lm89.pdf) · [TI LM99](https://www.ti.com/lit/ds/symlink/lm99.pdf) |
 | `AMC6821` | `0x18–0x1A`, `0x2C–0x2E`, `0x4C–0x4E` | Read company byte `0x3E → 0x49` and device byte `0x3D → 0x21`. Each probe uses the documented Send Byte to select the pointer, then Receive Byte to fetch the ID. | [TI AMC6821](https://www.ti.com/lit/ds/symlink/amc6821.pdf) |
 | `ADT7421` | `0x4C–0x4D` | Read manufacturer byte `0xFE → 0x41` and device byte `0x3D → 0x21`. End each pointer write with STOP before reading. | [onsemi ADT7421](https://www.onsemi.com/download/data-sheet/pdf/adt7421-d.pdf) |
-| `ADT ID27` | `0x2C–0x2E` | Read company byte `0x3E → 0x41` and device byte `0x3D → 0x27` with repeated START. ADT7460 and ADT7463 share the signature. | [onsemi ADT7460](https://media.digikey.com/pdf/data%20sheets/on%20semiconductor%20pdfs/adt7460.pdf) · [onsemi ADT7463](https://www.onsemi.com/download/data-sheet/pdf/adt7463-d.pdf) |
+| `ADT ID27` | `0x2C–0x2E` | Read company byte `0x3E → 0x41` and device byte `0x3D → 0x27` with repeated START. ADT7460, ADT7463 and ADM1027 share the signature. The ADM1027 datasheet gives 7-bit binary addresses and their shifted hexadecimal bus bytes. | [onsemi ADT7460](https://media.digikey.com/pdf/data%20sheets/on%20semiconductor%20pdfs/adt7460.pdf) · [onsemi ADT7463](https://www.onsemi.com/download/data-sheet/pdf/adt7463-d.pdf) · [onsemi ADM1027](https://www.onsemi.com/download/data-sheet/pdf/adm1027-d.pdf) |
 | `ADT7466` | `0x4C` | Read company byte `0x3E → 0x41` and device byte `0x3D → 0x66` with repeated START. The register table documents ID reset values, and the tester only reads them. | [onsemi ADT7466](https://www.onsemi.com/download/data-sheet/pdf/adt7466-d.pdf) |
 | `ADT ID68` | `0x2E` | Read company byte `0x3E → 0x41` and device byte `0x3D → 0x68` with repeated START. ADT7467 and ADT7468 share the signature. | [onsemi ADT7467](https://www.onsemi.com/download/data-sheet/pdf/adt7467-d.pdf) · [onsemi ADT7468](https://www.onsemi.com/download/data-sheet/pdf/adt7468-d.pdf) |
 | `ADT7481` | `0x4B–0x4C` | Read manufacturer byte `0x3E → 0x41` and device byte `0x3D → 0x81` per the onsemi register map. End each pointer write with STOP before reading. | [onsemi ADT7481](https://www.farnell.com/datasheets/2337893.pdf) |
+| `EMC2106` | `0x2E–0x2F` | SMBus Read Byte requires manufacturer `0xFE → 0x5D` and product `0xFD → 0x1E`. At `0x2F`, the device can temporarily act as a bus controller during EEPROM loading at power-up. | [SMSC EMC2106](https://ww1.microchip.com/downloads/en/DeviceDoc/2106.pdf) |
+| `EMC2112` | `0x2E–0x2F` | SMBus Read Byte requires manufacturer `0xFE → 0x5D` and product `0xFD → 0x15`. The documented `0x3D` variant is excluded because a register pointer write can change the outputs of a PCF8574A at that address. | [SMSC EMC2112](https://ww1.microchip.com/downloads/en/DeviceDoc/2112.pdf) |
+| `BQ25773` | `0x6B` | Read manufacturer byte `0x2E → 0x40` and device byte `0x2F → 0x09` with repeated START. The probe only reads identity registers. | [TI BQ25773](https://www.ti.com/lit/ds/symlink/bq25773.pdf) |
 
 Hardware validation is pending for these probes.
 
@@ -385,6 +388,41 @@ Select register `0x06`, issue a repeated START, and read one byte. Compare the f
 | `OPT IDB5` | `0x52` | `0xB5` is shared by APDS-9251-001 and revised APDS-9250. | [Broadcom APDS-9251-001](https://docs.rs-online.com/c3d4/0900766b8170a447.pdf) · [Broadcom APDS-9250](https://docs.broadcom.com/doc/APDS-9250-Digital-RGB-IR-Ambient-Light-Sensor-DS) |
 | `APDS9250` | `0x52` | `0xB2` is documented for the earlier APDS-9250. | [Broadcom change notice](https://www.allelcoelec.com/datasheets.cd/apds-9250.pdf#page=2) |
 | `APDS9306` | `0x52` | `0xB1` for APDS-9306 or `0xB3` for APDS-9306-065. | [Broadcom APDS-9306/065](https://docs.broadcom.com/doc/AV02-4755EN) |
+
+Hardware validation is pending for these probes.
+
+### SMBus battery charger identities
+
+At 7-bit address `0x09`, use SMBus Read Word with a repeated START. Read the manufacturer word from command `0xFE` and the device word from command `0xFF`. Both words arrive low byte first. The probes only read identity registers. Hardware validation is pending.
+
+| Firmware label | I²C address | Device word at `0xFF` | Manufacturer datasheet |
+|---|---|---|---|
+| `BQ ID06` | `0x09` | `0x0006` with manufacturer `0x0040` is shared by BQ24745 and BQ24747. | [TI BQ24745](https://www.ti.com/lit/ds/symlink/bq24745.pdf) · [TI BQ24747](https://e2e.ti.com/cfs-file/__key/telligent-evolution-components-attachments/00-196-01-00-00-90-37-14/bq24747.pdf) |
+| `BQ24800` | `0x09` | `0x0038` with manufacturer `0x0040`. | [TI BQ24800](https://www.ti.com/lit/ds/symlink/bq24800.pdf) |
+| `BQ24810` | `0x09` | `0x0008` with TI manufacturer word `0x0040`. | [TI BQ24810](https://www.ti.com/lit/ds/symlink/bq24810.pdf) |
+| `ISL ID01` | `0x09` | `0x0001` with manufacturer `0x0049` is shared by ISL88731, ISL88731A, ISL88731C and ISL95871C. | [ISL88731](https://www.renesas.com/en/document/dst/isl88731-datasheet) · [ISL88731A](https://www.renesas.com/en/document/dst/isl88731a-datasheet) · [ISL88731C](https://www.renesas.com/en/document/dst/isl88731c-datasheet) · [ISL95871C](https://www.renesas.com/en/document/dst/isl95871c-datasheet) |
+| `ISL9518x` | `0x09` | `0x0002` with manufacturer `0x0049` for the ISL9518 family. | [Intersil ISL9518/ISL9518A](https://www.mouser.com/datasheet/2/465/fn6775-64425.pdf) |
+| `MAX ID08` | `0x09` | `0x0008` with manufacturer `0x004D` is shared by MAX17035, MAX17435 and MAX17535. Use the manufacturer and device words in the command table, which corrects the reversed assignment in the serial-interface overview. | [Maxim MAX17035/MAX17435/MAX17535](https://datasheet.octopart.com/MAX17035ETG%2B-Maxim-Integrated-datasheet-180623941.pdf) · [Analog Devices MAX17435/MAX17535](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX17435-MAX17535.pdf) |
+
+### PMBus controller identities
+
+| Firmware label | I²C address | Sequence | Manufacturer datasheet |
+|---|---|---|---|
+| `ADP1053` | `0x60–0x65`, `0x67` | Read one-byte PMBus blocks from `MFR_ID` (`0x99`) and `MFR_MODEL` (`0x9A`). Require count and data pairs `01 41` and `01 53`. | [Analog Devices ADP1053](https://www.analog.com/media/en/technical-documentation/data-sheets/adp1053.pdf) |
+| `ISL73849` | `0x11–0x14`, `0x16`, `0x18` | Read Word from `0xAD` and require `0x3849` (wire bytes `49 38`). The ISL73849M and ISL73849SLH share the signature. | [Renesas ISL73849M](https://www.renesas.com/en/document/dst/isl73849m-datasheet) · [Renesas ISL73849SLH](https://www.renesas.com/en/document/dst/isl73849slh-datasheet) |
+| `IR38163`, `IR38165`, `IR38363`, `IR38365` | `0x40–0x4F` with factory PMBus base address | PMBus Block Read command `0xAD` must return byte count `0x01` followed by `0x63`, `0x64`, `0x67`, or `0x68`, respectively. The separate low-level I²C interface at factory-base addresses `0x10–0x1F` uses a different command map. | [Infineon family datasheet](https://www.infineon.com/assets/row/public/documents/24/49/infineon-ir38163m-ir38165m-ir38363m-ir38365m-datasheet-datasheet-en.pdf) · [Infineon PMBus command set](https://www.infineon.com/assets/row/public/documents/24/42/infineon-dcdc-pol-pmbus-command-set-ir3816x-ir3826x-ir3836x-applicationnotes-en.pdf) |
+
+ADP1050 and ADP1052 have documented `IC_DEVICE_ID` words of `0x4151` and `0x4152` at command `0xAD`. Their entire documented address range overlaps I²C multiplexers such as the TCA9548A. A command byte can change the enabled channels on an unrelated multiplexer, so these two PMBus probes are deferred. [ADP1050](https://www.analog.com/media/en/technical-documentation/data-sheets/adp1050.pdf) · [ADP1052](https://www.analog.com/media/en/technical-documentation/data-sheets/adp1052.pdf) · [TCA9548A](https://www.ti.com/lit/ds/symlink/tca9548a.pdf)
+
+Hardware validation is pending for the implemented probes.
+
+### Power-management ICs
+
+| Firmware label | I²C address | Sequence | Manufacturer datasheet |
+|---|---|---|---|
+| `FAN53880` | `0x35` | Read product byte `0x00 → 0x01` with repeated START at the documented default address. | [onsemi FAN53880](https://www.onsemi.com/download/data-sheet/pdf/fan53880-d.pdf) |
+| `MAX14690` | `0x28` | Read `ChipId` at `0x00` and require `0x01`. Read `ChipRev` at `0x01` and accept documented revisions `0x02` and `0x03`. | [Analog Devices MAX14690](https://www.analog.com/media/en/technical-documentation/data-sheets/max14690.pdf) |
+| `MAX147xx` | `0x2A` | Read `ChipId` at `0x00` and require `0x01`. Read `ChipRev` at `0x01` and accept documented revisions `0x01` and `0x02`. MAX14720 and MAX14750 have overlapping signatures. The datasheet lists `0x2A` for both. | [Analog Devices MAX14720/MAX14750](https://www.analog.com/media/en/technical-documentation/data-sheets/max14720-max14750.pdf) |
 
 Hardware validation is pending for these probes.
 
