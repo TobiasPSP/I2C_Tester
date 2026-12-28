@@ -38,7 +38,7 @@ Addresses are 7-bit. An acknowledgement establishes that an address is occupied.
 | LPS25HB | `0x5C`, `0x5D` | Read one byte from `0x0F` and expect `0xBD`. This is also the LPS25H signature, so the tester shows `LPS25Hx`. [ST datasheet](https://www.st.com/resource/en/datasheet/lps25hb.pdf) [Adafruit STEMMA Detect](https://github.com/adafruit/Adafruit_Stemma_Detect/blob/main/stemma_detect/chips/lps2x.py) checks the same register. | Implemented |
 | LSM6DS3 | Address not filtered upstream | Read one byte from 0x0F and compare with 0x69. [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Upstream probe |
 | LSM9DS1 | Address not filtered upstream |Read one byte from 0x0F and compare with 0x68. This is the accelerometer/gyroscope signature. [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) Technoblogy checks both dies: 0x0F = 0x3D at 0x1C/0x1E and 0x0F = 0x68 at 0x6A/0x6B; see twin-device check below. | Upstream probe |
-| LTR390 | `0x53` | Read one byte from 0x06 and compare with 0xB2. [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Upstream probe |
+| LTR390 | `0x53` | Read one byte from `0x06` with repeated START and require `0xB2`. [Lite-On LTR-390UV-01](https://optoelectronics.liteon.com/upload/download/DS86-2015-0004/LTR-390UV-01_Final_%20DS_V1.4.PDF) · [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Implemented, bench validation pending |
 | MAG3110 | `0x0E` (Adafruit) | Read one byte from 0x07 and compare with 0xC4. [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Upstream probe |
 | MAX17048 | `0x36` |Call the model driver’s initialization routine and use its return status. [SparkFun wrapper](https://github.com/sparkfun/SparkFun_Qwiic_Universal_Auto-Detect/blob/main/src/src/SFE_QUAD_Sensor_MAX17048.h) STEMMA Detect MAX1704x family check: read two bytes from 0x08; word masked with 0xFFF0 must equal 0x0010. [STEMMA Detect](https://github.com/adafruit/Adafruit_Stemma_Detect/blob/main/stemma_detect/chips/max1704x.py) | Upstream driver |
 | MAX44009 | `0x4A`, `0x4B` | Read registers 0x00–0x07 individually. At 0x02 expect 0x02 or 0x03, at 0x06 expect 0x00, and at 0x07 expect 0xFF. Reset-state heuristic. [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Upstream probe |
@@ -381,6 +381,14 @@ These Microchip and SMSC devices share the 7-bit address `0x28`. Read the manufa
 | Firmware label | I²C address | Sequence | Manufacturer datasheet |
 |---|---|---|---|
 | `LM73` | `0x48–0x4A`, `0x4C–0x4E` | Read two bytes from `0x07` with a repeated START and require `01 90`. The two address groups correspond to LM73-0 and LM73-1. | [TI LM73](https://www.ti.com/lit/ds/symlink/lm73.pdf) |
+| `STTS751` | `0x48–0x4B` | Read ST manufacturer byte `0xFE → 0x53`. At `0x48–0x49`, require product `0xFD → 0x00` (STTS751-0). At `0x4A–0x4B`, require `0xFD → 0x01` (STTS751-1). The alternate `0x38–0x3B` addresses overlap PCF8574A and are excluded from this probe. | [ST STTS751](https://www.st.com/resource/en/datasheet/stts751.pdf) |
+| `TMP007` | `0x40–0x47` | Read two bytes, most significant first, from `0x1E` and require `0x5449`; then read the device ID from `0x1F` and require `0x0078`. | [TI TMP007](https://www.ti.com/lit/ds/sbos685c/sbos685c.pdf) |
+| `TMP114` | `0x48–0x4F` | Read two bytes, most significant first, from `0x0B` using repeated START. Require ID bits 11:0 to equal `0x114`; the top four bits carry revision. | [TI TMP114](https://www.ti.com/lit/ds/symlink/tmp114.pdf) |
+| `TMP4719` | `0x4D` | Read vendor byte `0xFE → 0x60` and chip byte `0xFD → 0x21`. | [TI TMP4719](https://www.ti.com/lit/ds/symlink/tmp4719.pdf) |
+| `MAX ID38` | `0x2C–0x2E` | SMBus Read Byte requires manufacturer `0x3E → 0x4D` and device `0x3D → 0x38`. MAX6653, MAX6663 and MAX6664 share the signature. | [Maxim MAX6653/MAX6663/MAX6664](https://www.analog.com/media/en/technical-documentation/data-sheets/max6653-max6664.pdf) |
+| `NCT7491` | `0x2C–0x2E` | Read company byte `0x3E → 0x1A` and device byte `0x1D → 0x91`. The probe does not read interrupt status registers. | [onsemi NCT7491](https://www.onsemi.com/download/data-sheet/pdf/nct7491-d.pdf) |
+| `F7538x` | `0x4C–0x4D` | Require Fintek vendor bytes `19 34` at `0x5D–0x5E` and chip bytes `03 03` at `0x5A–0x5B`. F75383 and F75384 share the ID bytes. Each register uses a separate pointer write ending in STOP, followed by a single-byte read. | [Fintek F75383/F75384](https://dtsheet.com/doc/637721/fintek-f75384m) |
+| `F75125` | `0x2E` | Require Fintek vendor bytes `19 34` at `0x5D–0x5E` and chip bytes `07 03` at `0x5A–0x5B`, with the same separate pointer-write and byte-read transactions. | [Fintek F75125](https://dtsheet.com/doc/1188880/fintek-f75125) |
 | `LM86` | `0x4C` | Read manufacturer byte `0xFE → 0x01` and documented die revision `0xFF → 0x11` with repeated START. | [TI LM86](https://www.ti.com/lit/ds/symlink/lm86.pdf) |
 | `LM90` | `0x4C` | Read manufacturer byte `0xFE → 0x01` and documented die revision `0xFF → 0x21` with repeated START. | [TI LM90](https://www.ti.com/lit/ds/symlink/lm90.pdf) |
 | `LM89/99` | `0x4C–0x4D` | Read manufacturer byte `0xFE → 0x01`. Require `0xFF → 0x31` at `0x4C` or `0x34` at `0x4D` for the shared signatures. The LM89-1D revision `0x35` at `0x4D` also displays under this family. | [TI LM89](https://www.ti.com/lit/ds/symlink/lm89.pdf) · [TI LM99](https://www.ti.com/lit/ds/symlink/lm99.pdf) |
@@ -409,6 +417,16 @@ Select register `0x06`, issue a repeated START, and read one byte. Compare the f
 | `APDS9306` | `0x52` | `0xB1` for APDS-9306 or `0xB3` for APDS-9306-065. | [Broadcom APDS-9306/065](https://docs.broadcom.com/doc/AV02-4755EN) |
 
 Hardware validation is pending for these probes.
+
+### Lite-On light sensor signatures
+
+| Firmware label | I²C address | Sequence | Manufacturer datasheet |
+|---|---|---|---|
+| `LTR IDA0` | `0x29` | Require part byte `0x86 → 0xA0` and manufacturer byte `0x87 → 0x05`. LTR-303ALS-01 and LTR-329ALS-01 share the signature. | [LTR-303ALS-01](https://optoelectronics.liteon.com/upload/download/DS86-2013-0004/LTR-303ALS-01_DS_V1.1.PDF) · [LTR-329ALS-01](https://cdn-shop.adafruit.com/product-files/5591/LTR-329ALS-01-Lite-On-datasheet-140998467.pdf) |
+| `LTR IDB1` | `0x53` | Require `0x06 → 0xB1`. LTR-308ALS-01 and LTR-F216A share this signature. | [LTR-308ALS-01](https://optoelectronics.liteon.com/upload/download/DS86-2016-0027/LTR-308ALS_Final_%20DS_V1.8.PDF) · [LTR-F216A](https://www.tme.eu/Document/a9663f32960230d72037bd835f74721b/LTR-F216A.pdf) |
+| `LTR381x` | `0x53` | Require `0x06 → 0xC2` for the LTR-381RGB-01, -MT and -WA variants. | [LTR-381RGB-01](https://optoelectronics.liteon.com/upload/download/DS86-2018-0007/LTR-381RGB-01_Final_DS_V1.8.PDF) · [LTR-381RGB-MT](https://datasheet.ersaelectronics.com/static/datasheets/liteon/liteon-ltr-381rgb-mt.pdf) · [LTR-381RGB-WA](https://datasheet.lcsc.com/szlcsc/1907291702_Lite-On-LTR-381RGB-WA_C408177.pdf) |
+
+These are repeated-START reads. The LTR-381RGB variants and Broadcom's `OPT IDC2` group share the ID byte and use different documented addresses. Hardware validation is pending.
 
 ### SMBus battery charger identities
 
@@ -456,6 +474,18 @@ Hardware validation is pending for these probes.
 | `QMI8658` | `0x6A–0x6B` | Read `WHO_AM_I` at `0x00` and require `0x05`, then require the shared documented revision `0x7C` at `0x01`. QMI8658A and QMI8658C share this signature. | [QST QMI8658A](https://www.qstcorp.com/upload/pdf/202512/13-52-25%20QMI8658A%20Datasheet%20Rev%20D.pdf) · [QST QMI8658C](https://www.qstcorp.com/upload/pdf/202210/13-52-27%20QMI8658C%20Datasheet%20Rev%20A%20%281%29.pdf) |
 
 Hardware validation is pending for these probes.
+
+### Photometric and proximity sensor signatures
+
+| Firmware label | I²C address | Sequence | Manufacturer datasheet |
+|---|---|---|---|
+| `ADUX1020` | `0x64` | Read two bytes from `0x08` with repeated START, most significant byte first. Require bits 11:0 to equal `0x3FC`; bits 15:12 report the version. | [Analog Devices ADUX1020](https://www.analog.com/media/en/technical-documentation/data-sheets/ADUX1020.pdf) |
+| `SX9210` | `0x28`, `0x2C` | Read `WHOAMI` at `0xFA` with a repeated START and require `0x20`. Grounding CS2 during reset sets bit 2 of the default address. | [Semtech SX9210](https://www.mouser.com/pdfDocs/Semtech_SX9210_DS.pdf) |
+| `VCNL3030` | `0x40`, `0x41`, `0x51`, `0x60` | Read command `0x0E` with repeated START, low byte first. Require low byte `0x80` and high-byte address bits 5:4 equal to `2`, `3`, `1`, or `0`, respectively. | [Vishay VCNL3030X01](https://www.vishay.com/docs/84960/vcnl3030x01.pdf) |
+
+The NOA1305 exposes manufacturer-documented ID bytes `19 05` at `0x08–0x09` and uses fixed address `0x39`. The automatic probe is deferred because selecting a register at that address could change the outputs on a PCF8574A. [onsemi NOA1305](https://www.onsemi.com/download/data-sheet/pdf/noa1305-d.pdf)
+
+Hardware validation is pending for the implemented probes.
 
 ## Adding a detector
 
