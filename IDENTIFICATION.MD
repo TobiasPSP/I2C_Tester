@@ -1073,6 +1073,18 @@ The ID reads use repeated START.
 | `WL2868C` | `0x2F` | At the default address, read the documented WL2868C ID bytes `0x00 = 0x82` and `0x01 = 0x33`. The ID describes the documented family. | [Manufacturer datasheet](https://www.omnivision-group.com/files/product/files/WL2868C-V1.4.pdf) |
 | `ACS32201` | `0x6A` | Read the low ID byte `0x7D = 0x32` and high ID byte `0x7E = 0x01` at the default address. | [Manufacturer datasheet](https://temposemi.com/wp-content/uploads/docs/ACS3220Rev1_6.pdf) |
 
+### TI redrivers, Freescale magnetometer and Cypress devices
+
+| Device | I²C address | Verification sequence | Primary sources |
+| --- | --- | --- | --- |
+| `LVPE5412` | `0x18-0x1F` | Read shared ID `0xF1 = 0x28` and `0xF0[3:1] = 0b111`. Skip `0x20-0x27` because selecting an ID register can change PCF8574 outputs. | [Manufacturer datasheet](https://www.ti.com/lit/ds/symlink/sn75lvpe5412.pdf#page=16), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
+| `LVPE5421` | `0x18-0x1F` | Read shared ID `0xF1 = 0x28` and `0xF0[3:1] = 0b101`. Skip `0x20-0x27` because selecting an ID register can change PCF8574 outputs. | [Manufacturer datasheet](https://www.ti.com/lit/ds/symlink/sn75lvpe5421.pdf#page=16), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
+| `MAG3110` | `0x0E` | The FXMS3110 datasheet is titled MAG3110 and documents the same read-only `0x07 = 0xC4` and address as the existing MAG3110 probe. | [Manufacturer datasheet](https://www.mouser.com/datasheet/2/302/FXMS3110-1385969.pdf) |
+| `CY29430` | `0x55 (catalog)` | The manufacturer datasheet describes access in Command Wait state, but it does not document the catalog fingerprint `0x00 = 0x51` or enough of the command map to verify the probe. | [Manufacturer datasheet](https://www.infineon.com/assets/row/public/documents/non-assigned/49/infineon-cy29430-high-performance-clock-synthesizer-datasheet-en.pdf) |
+| `CYIWOSC3000AA` | `0x72, 0x76` | The manufacturer documents `0x000A = 0x4F` and complement `0x00FF = 0xB0`. Deferred because sending either two-byte selector can change channel selection on a TCA9548A at the same address. | [Manufacturer datasheet](https://www.chipfind.ru/static/pdf/cypress/cyiwosc3000aa_8.pdf), [TCA9548A](https://www.ti.com/lit/ds/symlink/tca9548a.pdf) |
+| `PC87413` | `0x30, 0x6C (catalog)` | Index `0x20 = 0xEE` is the family ID in the LPC Super I/O configuration register space. Public documentation does not establish access to this index through the catalog SMBus endpoints. | [Manufacturer datasheet](https://www.elektronikjk.com/elementy_czynne/IC/PC87414.pdf) |
+| `PC87417` | `0x30, 0x6C (catalog)` | Same LPC-only evidence as PC87413. | [Manufacturer datasheet](https://www.elektronikjk.com/elementy_czynne/IC/PC87414.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
@@ -1134,3 +1146,23 @@ Source: [STEMMA Detect chip definitions](https://github.com/adafruit/Adafruit_St
 - [STEMMA Detect](https://github.com/adafruit/Adafruit_Stemma_Detect): additional chip definitions and stronger alternatives; not every available definition has been transcribed.
 - [lm-sensors sensors-detect](https://github.com/lm-sensors/lm-sensors/blob/master/prog/detect/sensors-detect): further hardware-monitoring coverage not exhaustively reviewed in this revision.
 - Address catalogs and generic bus scanners do not establish device identity and are not counted as positive identification sources.
+
+### Final catalog review dispositions
+
+| Device | Address (catalog) | Reason probe was deferred | Source |
+| --- | --- | --- | --- |
+| ADP4000 | 0x60–0x67 | SMBus block model ID has count 2 and value 0x4000. The manufacturer document does not establish wire order for the two model bytes. | [Manufacturer document](https://www.onsemi.com/download/data-sheet/pdf/adp4000-d.pdf) |
+| WM8948 | 0x1A | The catalog ID uses a two-byte control selector at 0x1A. Sending it can become a register write on a WM8731 at the same address. | [Manufacturer document](https://statics.cirrus.com/pubs/proDatasheet/WM8731_v4.9.pdf) |
+| ADX121 | 0x48, 0x49, 0x4A, 0x4B | Figure 25 documents the read framing and Tables 15 and 33 give 0x1000 at 0x07, but Table 32 assigns the set bit to bit 8, implying 0x0100. Awaiting clarification or known-device readback. | [Manufacturer document](https://unirec.ru/upload/datasheets/AnalogySemi/analogysemi%20ADX121.pdf#page=32) |
+| ADX125 | 0x48, 0x49, 0x4A, 0x4B | The catalog shares the ADX121 signature. Manufacturer family material confirms the part, but a model-specific ID description was not found and the ADX121 ID tables disagree. | [Manufacturer document](https://www.analogysemi.cn//product/converter/sigma-deltaadc/220) |
+| ASP2100 | 0x20–0x2F | onsemi confirms 0xB2 = 0x50 and version 0x48 = 0x01. The first eight addresses overlap PCF8574 outputs, and the datasheet does not establish the register-read turnaround for the other addresses. | [Manufacturer document](https://www.mouser.com/datasheet/2/308/1/ASP2100_D-3313530.pdf) |
+| DS100DF410 | 0x18–0x27 | The ID field 0x01[4:0] = 0x10 overlaps an RT9114C response. A secondary address echo requires a diagnostic write and switching banks through the write-only selector prevents saving and restoring its prior setting. | [Manufacturer document](https://www.ti.com/lit/ds/symlink/ds100df410.pdf) |
+| M08888 / M0888811 | 0x4C, 0x4D, 0x4E, 0x4F | The catalog shares 0x63 = 0x0C. No manufacturer register map establishing the ID and read framing was found. | — |
+| M21245 / M2124515 | 0x20–0x48 | MACOM confirms 0x81 = 0x0B for the M21245-15. The address map overlaps PCF8574 and PCF8574A, and the public two-wire timing diagram does not establish the register-pointer read framing for the other addresses. | [Manufacturer document](https://www.mouser.com/datasheet/2/249/M21245-971090.pdf) |
+| M21350 | 0x20–0x48 | The catalog gives 0x81 = 0x09. No manufacturer register map establishing that ID and its transaction was found. | — |
+| M21355 | 0x20–0x48 | The catalog gives 0x81 = 0x08. Public product material did not establish the register ID and read contract. | — |
+| T108 | 0x20, 0x28 | The catalog gives 0xF5 = 0xC8. No matching manufacturer register map was found. Address 0x20 also overlaps PCF8574. | — |
+| TAS2559 | 0x4C, 0x4D, 0x4E, 0x4F | The ID at 0x7D = 0x12 is on page 1 of book 0. No safe way to establish and restore the active book from an arbitrary starting page was verified. | [Manufacturer document](https://www.ti.com/lit/ds/symlink/tas2559.pdf#page=94) |
+| TAS3251 | 0x4A, 0x4B | The ID at 0x58 = 0x84 is in the page-zero control map. No safe way to establish and restore the active book from an arbitrary starting page was verified. | [Manufacturer document](https://www.ti.com/lit/ds/symlink/tas3251.pdf) |
+| TSU5511 | 0x44 | TI documents Vendor ID 1 and revision 4 at 0x00. The register-read turnaround was not verified from the manufacturer document. | [Manufacturer document](https://www.ti.com/lit/ds/symlink/tsu5511.pdf#page=16) |
+| ZSFS1001 | 0x30–0x3F | The manufacturer lists 0x00 = 0x50 and addresses 0x30 through 0x3F. The upper eight addresses overlap PCF8574A and the register-read framing was not verified for the lower eight. | [Manufacturer document](https://datasheet.lcsc.com/datasheet/pdf/370aeefa0aa06ccd9a603e1a79e4a3d8.pdf?productCode=C53452836) |
