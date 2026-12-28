@@ -727,6 +727,17 @@ The NCP4206 and NCP4208 share manufacturer byte `0x41` at command `0x99` and mod
 | `MAX77818` | `0x66`, `0x6E` | Read the top-level PMIC ID register `0x20` with repeated START and require `0x23`. The catalog also lists fuel-gauge and charger addresses, which use separate register maps. | [MAX77818](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX77818.pdf) |
 | MAX77958 | `0x25-0x27` | USB-C register `0x00` holds device ID `0x58`. The generic scan defers the probe because the selector can change PCF8574 outputs at all three addresses. | [MAX77958](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX77958.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
 
+### Video decoder and USB power switches
+
+| OLED label | 7-bit I2C address | Identification probe | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `TVP5150x` | `0x5C-0x5D` | Select `0x80`, issue STOP, then read the two device ID bytes `51 50`. The ID is shared by TVP5150, TVP5150A and TVP5150AM1. The AM1 register map lists `50` for `0x81` despite a conflicting caption. | [TVP5150](https://www.ti.com/lit/ds/symlink/tvp5150.pdf), [TVP5150A](https://www.ti.com/lit/ds/symlink/tvp5150a.pdf), [TVP5150AM1](https://www.ti.com/lit/ds/symlink/tvp5150am1.pdf) |
+| `UCS211x` | `0x56-0x57` | Read `0xFE` and `0xFD` using SMBus Read Byte. Manufacturer `0x5D` and product `0xE1` are shared by UCS2112 and UCS2113. | [UCS2112](https://ww1.microchip.com/downloads/aemDocuments/documents/UNG/ProductDocuments/DataSheets/USB-Dual-Port-Power-Switch-and-Current-Monitor-DS20005424D.pdf), [UCS2113](https://ww1.microchip.com/downloads/en/devicedoc/20005680a.pdf) |
+| `UCS2114` | `0x57` | SMBus Read Byte requires manufacturer `0xFE = 0x5D` and product `0xFD = 0xE3`. | [UCS2114](https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/UCS2114-Data-Sheet-20005743B.pdf) |
+| `UCS2113-C` | `0x56-0x57` | SMBus Read Byte requires manufacturer `0xFE = 0x5D` and product `0xFD = 0xE4`. | [UCS2113-C](https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/UCS2113-C-Data-Sheet-DS20006466A.pdf) |
+
+The TUSB422 reports vendor ID `0x0451` and product ID `0x0422`. The scan skips its fixed address `0x20` because selecting an ID register there can change PCF8574 outputs. [TUSB422](https://www.ti.com/lit/ds/symlink/tusb422.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf)
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
