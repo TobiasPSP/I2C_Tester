@@ -513,6 +513,40 @@ These probes select WIA1 at register `0x00` and use the documented repeated-STAR
 | `AMC/AFE` | `0x2C–0x2F`, `0x61–0x62`, `0x64–0x65` | Select `0x6C` and read two bytes with repeated START, high byte first. Require `0x1220`. The signature is shared by AMC7812 and AFE11612-SEP. | [AMC7812](https://www.mouser.com/datasheet/2/405/1/amc7812-3373465.pdf), [AFE11612-SEP](https://www.ti.com/lit/ds/symlink/afe11612-sep.pdf) |
 | `AMC7812B` | `0x2C–0x2F`, `0x61–0x62`, `0x64–0x65` | Use the same ID read and require `0x1221`. | [AMC7812B](https://www.mouser.com/datasheet/2/405/1/amc7812b_pdf_3fts_3d1704225313533_26ref_url_3dhttp-3373857.pdf) |
 
+### Analog Devices crosspoint switches
+
+These probes use a one-byte register pointer and a repeated START to read the chip ID. They run after the earlier register-signature probes in the table.
+
+| OLED label | 7-bit I2C address | Identification probe | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `ADN4604` | `0x48–0x4B` | Read one byte from `0xFF` and require `0x04`. | [ADN4604](https://www.analog.com/media/en/technical-documentation/data-sheets/ADN4604.pdf) |
+| `ADN4612` | `0x44–0x47` | Read one byte from `0xFF` and require `0x12`. | [ADN4612](https://www.analog.com/media/en/technical-documentation/data-sheets/ADN4612.pdf) |
+
+### Touch probes deferred because of an address collision
+
+The AD7143 and AD7147-1 use the two-byte pointer `00 17` to read the device ID, high byte first. At the same I2C addresses, an AD5241 or AD5242 interprets those bytes as an instruction and a new wiper value. The generic scan therefore skips this transaction. [AD5241/AD5242 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/ad5241_ad5242.pdf)
+
+| Catalog model | 7-bit I2C address | Documented ID in bits 15:4 | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| AD7143 | `0x2E` | `0xE63` | [AD7143](https://www.analog.com/media/en/technical-documentation/data-sheets/ad7143.pdf) |
+| AD7147 | `0x2C–0x2F` for the AD7147-1 variant | `0x147` | [AD7147 and AD7147-1](https://www.analog.com/media/en/technical-documentation/data-sheets/ad7147.pdf) |
+
+### Magnetic position and other catalog entries
+
+| Device or family | 7-bit I2C address | Identification or review outcome | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `AS5013/N35` | `0x40–0x41` | Read one byte each from `0x0C` and `0x0D`. The AS5013 and N35P112 tables give `0x0C` and `0x0D`, respectively. The tester reports the shared family. | [AS5013](https://download.mikroe.com/documents/datasheets/AS5013_datasheet.pdf), [N35P112](https://cdn.sparkfun.com/datasheets/BreakoutBoards/N35P112_Datasheet_v1_1.pdf) |
+| APDS-9500 | `0x73` | Bank 0 ID bytes are `20 76` at `0x00–0x01`. The scan skips the probe because a TCA9548A at `0x73` can interpret the register selector as a channel-control byte. | [APDS-9500](https://www.mouser.com/datasheet/2/678/V02-4584EN_DS_APDS-9500_2016-10-05-1076498.pdf), [TCA9548A](https://www.ti.com/lit/ds/symlink/tca9548a.pdf) |
+| AM1815 | — | The AM1815 uses SPI. Its I2C sibling is the AM1805. The catalog's I2C probe cannot identify an AM1815. | [Ambiq AM1815](https://ambiq.com/product/artasie-am1815/) |
+
+### Awinic LED drivers
+
+| Device | 7-bit I2C address | Identification or review outcome | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `AW2026` | `0x64` | Read `0x00` and require `0x31`. The tester sends only the pointer and reads the ID byte. | [AW2026](https://uploadcdn.oneyac.com/attachments/files/brand_pdf/awinic/7E/88/AW2026DNR.pdf) |
+| `AW3643`, `AW36413` | `0x63`, `0x6B`, respectively | Read one byte each from `0x00` and `0x0C`. Both require `0x36` and `0x12`. The documented fixed address distinguishes these two models. | [AW3643](https://datasheet.lcsc.com/lcsc/2410121516_AWINIC-Shanghai-Awinic-Tech-AW3643CSR_C506186.pdf), [AW36413](https://manuals.plus/m/dce339a04db5f329335bd07d29b2234bc9c27a63382eb71737f0220720ccc8c9.pdf) |
+| AW20036, AW20054, AW20072, AW20108 | `0x38–0x3B` | These models share page-zero ID `0x18` at register `0x00`. Automatic identification is deferred because the register selector can change PCF8574A outputs at all four addresses. | [AW20036](https://doc.awinic.com/doc/20230609wm/d0f7b8cc-f93b-4197-a872-2dbbb1075eaa.pdf), [AW20054](https://uploadcdn.oneyac.com/upload/document/1656576950843_9411.pdf), [AW20072](https://uploadcdn.oneyac.com/attachments/files/brand_pdf/awinic/DB/01/AW20072QNR.pdf), [AW20108](https://uploadcdn.oneyac.com/attachments/files/brand_pdf/awinic/78/9B/Awinic-AW20108QNR.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
