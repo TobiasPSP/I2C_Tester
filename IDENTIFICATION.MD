@@ -439,7 +439,8 @@ At 7-bit address `0x09`, use SMBus Read Word with a repeated START. Read the man
 | `BQ24810` | `0x09` | `0x0008` with TI manufacturer word `0x0040`. | [TI BQ24810](https://www.ti.com/lit/ds/symlink/bq24810.pdf) |
 | `ISL ID01` | `0x09` | `0x0001` with manufacturer `0x0049` is shared by ISL88731, ISL88731A, ISL88731C and ISL95871C. | [ISL88731](https://www.renesas.com/en/document/dst/isl88731-datasheet) · [ISL88731A](https://www.renesas.com/en/document/dst/isl88731a-datasheet) · [ISL88731C](https://www.renesas.com/en/document/dst/isl88731c-datasheet) · [ISL95871C](https://www.renesas.com/en/document/dst/isl95871c-datasheet) |
 | `ISL9518x` | `0x09` | `0x0002` with manufacturer `0x0049` for the ISL9518 family. | [Intersil ISL9518/ISL9518A](https://www.mouser.com/datasheet/2/465/fn6775-64425.pdf) |
-| `MAX ID08` | `0x09` | `0x0008` with manufacturer `0x004D` is shared by MAX17035, MAX17435 and MAX17535. Use the manufacturer and device words in the command table, which corrects the reversed assignment in the serial-interface overview. | [Maxim MAX17035/MAX17435/MAX17535](https://datasheet.octopart.com/MAX17035ETG%2B-Maxim-Integrated-datasheet-180623941.pdf) · [Analog Devices MAX17435/MAX17535](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX17435-MAX17535.pdf) |
+| `MAX ID08` | `0x09` | `0x0008` with manufacturer `0x004D` is shared by MAX17035, MAX17435, MAX17535, MAX8731 and MAX8731A. Use the manufacturer and device words in the command table, which corrects the reversed assignment in the serial-interface overview. | [Maxim MAX17035/MAX17435/MAX17535](https://datasheet.octopart.com/MAX17035ETG%2B-Maxim-Integrated-datasheet-180623941.pdf) · [Analog Devices MAX17435/MAX17535](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX17435-MAX17535.pdf) · [MAX8731](https://studylib.net/doc/18833275/max8731-ds) · [MAX8731A](https://www.analog.com/media/en/technical-documentation/data-sheets/max8731a.pdf) |
+| `MAX8713` | `0x09` | Read SMBus words `0xFE` and `0xFF` low byte first and require manufacturer `0x004D` and model `0x0007`. | [MAX8713](https://www.analog.com/media/en/technical-documentation/data-sheets/max8713.pdf) |
 
 ### PMBus controller identities
 
@@ -709,6 +710,13 @@ The NCP4206 and NCP4208 share manufacturer byte `0x41` at command `0x99` and mod
 | --- | --- | --- | --- |
 | `NCP6914` | `0x10` | Read `0x31-0x32` and `0x33` with repeated START. Require documented product, revision and feature bytes `03 00 00`. Other revision or fuse patterns are outside this probe. | [NCP6914](https://www.onsemi.com/download/data-sheet/pdf/ncp6914-d.pdf) |
 | `NCP6922C` | `0x14`, `0x18` | Read `0x11-0x12` with repeated START. Match `0C 3B` at `0x14` or `0C 3C` or `0C 2C` at `0x18` for the B, C and D configurations. The probe runs before table entries that might read the PMIC's clear-on-read interrupt registers. | [NCP6922C](https://www.onsemi.com/pdf/datasheet/ncp6922c-d.pdf) |
+
+### Maxim PMIC and USB-C controller
+
+| Device | 7-bit I2C address | Identification probe | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `MAX77818` | `0x66`, `0x6E` | Read the top-level PMIC ID register `0x20` with repeated START and require `0x23`. The catalog also lists fuel-gauge and charger addresses, which use separate register maps. | [MAX77818](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX77818.pdf) |
+| MAX77958 | `0x25-0x27` | USB-C register `0x00` holds device ID `0x58`. The generic scan defers the probe because the selector can change PCF8574 outputs at all three addresses. | [MAX77958](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX77958.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
 
 ## Adding a detector
 
