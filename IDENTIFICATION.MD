@@ -867,6 +867,19 @@ At either strap address, send each index as a separate pointer write ending in S
 
 The listed Maxim parts require a breakout that provides the chip's supply rails and is compatible with the tester's 3.3 V I2C bus. The bare chip's core supply is 1.8 V. [SparkFun MAX30101 breakout](https://learn.sparkfun.com/tutorials/sparkfun-photodetector-max30101-hookup-guide/hardware-overview)
 
+### ST and TI infrared, ranging, lighting and touch devices
+
+| Device | 7-bit address | Probe | Manufacturer sources |
+| --- | --- | --- | --- |
+| `STHS34PF80` | `0x5A` | Read `WHO_AM_I` at `0x0F` with repeated START and require `0xD3`. | [ST STHS34PF80, Tables 12 and 16](https://www.st.com/resource/en/datasheet/sths34pf80.pdf) |
+| `VL53L0X` | `0x29` | Read `0xC0–0xC2` and require the documented fresh-reset reference bytes `EE AA 10`. End each index write with STOP as shown in the read diagram. Use a breakout with a 3.3 V-compatible bus and supply input. | [ST VL53L0X, Figure 16 and Table 5](https://www.st.com/resource/datasheet/vl53l0x.pdf#page=18) |
+| `LED1202` | `0x58–0x5B`, `0x5D–0x60` | Read `0x00 = 0x12` with repeated START. The check includes the documented revision. The global write address `0x5C` cannot return the ID. | [ST LED1202, Table 5, Figure 18 and Section 7.1](https://www.st.com/resource/en/datasheet/led1202.pdf#page=26) |
+| `LDC2112` | `0x2A`, `0x2B` | Read manufacturer bytes `49 54` from `0xFC` and device bytes `01 20` from `0xFE`, both with repeated START. | [TI LDC2112/LDC2114](https://www.ti.com/lit/ds/symlink/ldc2112.pdf#page=26) |
+| `LDC2114` | `0x2A` | Same manufacturer bytes and device bytes `00 20`. | [TI LDC2112/LDC2114](https://www.ti.com/lit/ds/symlink/ldc2112.pdf#page=26) |
+| `LDC3114` | `0x2A` | Same manufacturer bytes and device bytes `00 40`. | [TI LDC3114](https://www.ti.com/lit/ds/symlink/ldc3114.pdf#page=35) |
+
+The LDC2112 and LDC2114 require a 1.8 V rail and a breakout with 3.3 V bus translation. The LDC3114 supports a 3.3 V bus and still requires its specified 1.8 V supply. [TI LDC2114 EVM level shifter](https://www.ti.com/lit/ug/snou144/snou144.pdf#page=45), [TI LDC3114](https://www.ti.com/product/LDC3114)
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
