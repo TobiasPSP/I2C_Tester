@@ -964,6 +964,10 @@ Implemented probes use repeated START and read the high byte first.
 | `SGM41603` | `0x68` | The datasheet marks the `0x11 = 0x03` device ID byte writable. A reset-state byte at a heavily shared address is insufficient for a generic identification. | [SGM41603](https://www.sg-micro.com/rect/assets/00a522f3-865a-412c-aa33-1e59525a1ded/SGM41603.pdf) |
 | `SGM41603A/B` | `0x68-0x69 (catalog)` | Both list `0x09` at `0x14`. The A datasheet marks the ID byte writable. The shared reset value alone is insufficient to identify this family at common IMU and RTC addresses. | [SGM41603A](https://www.sg-micro.com/rect/assets/fd2f2fde-6cf3-41b3-8b46-be0672a0a65d/SGM41603A.pdf), [SGM41603B](https://www.sg-micro.com/rect/assets/e6c0d585-4a63-463d-9e98-1c6c69abe4fd/SGM41603B.pdf) |
 
+### Silicon Labs FM tuners
+
+**Si470x.** Read 14 bytes directly at `0x10`. The two-wire read starts at `0x0A` and wraps from `0x0F` to `0x00`. The final two bytes must be `12 42` (part field `1`, manufacturer field `0x242`). Si4700, Si4701, Si4702, Si4703, Si4708 and Si4709 share this footprint in two-wire mode. [SI4700 SI4701](https://media.digikey.com/pdf/Data%20Sheets/Silicon%20Laboratories%20PDFs/SI4700-B15.pdf), [SI4702 SI4703](https://download.mikroe.com/documents/datasheets/Si4703_datasheet.pdf), [SI4708 SI4709](https://datasheet.lcsc.com/datasheet/pdf/5747028f45c85c9ea1e32012d10c6642.pdf)
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.

@@ -1153,6 +1153,23 @@ const char *identifyAdsConverter(uint8_t address7bit) {
 const char *identifyDevice(uint8_t address7bit, const char *&purpose, const char *&verification) {
   purpose = nullptr;
   verification = nullptr;
+  // Si470x reads start at 0x0A and wrap to 0x00 after six 16-bit registers.
+  // Read before pointer-based probes, whose selector would be write data here.
+  constexpr size_t si470xIdOffset_bytes = 12;
+  constexpr size_t si470xReadLength_bytes = si470xIdOffset_bytes + 2;
+  if (address7bit == 0x10 &&
+      Wire.requestFrom(address7bit, si470xReadLength_bytes, true) == si470xReadLength_bytes) {
+    for (size_t i = 0; i < si470xIdOffset_bytes; ++i) {
+      Wire.read();
+    }
+    const uint8_t high = Wire.read();
+    const uint8_t low = Wire.read();
+    if (registerWord(high, low) == 0x1242) {
+      Serial.println("0x10: Si470x device ID matches.");
+      purpose = "RADIO";
+      return "Si470x";
+    }
+  }
   for (const DeviceId &device : deviceIds) {
     if (address7bit < device.firstAddress7bit || address7bit > device.lastAddress7bit ||
         !matchesIdRegister(address7bit, device.first) ||
