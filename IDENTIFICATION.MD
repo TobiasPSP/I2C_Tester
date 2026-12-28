@@ -630,6 +630,32 @@ The listed device ID lives in memory table `0x02`. The datasheets specify passwo
 | `VCNL36687S` | `0x60` | Read two bytes from `0xF4`, low byte first, and require `88 05` in wire order. | [VCNL36687S](https://www.vishay.com/docs/84907/vcnl36687s.pdf) |
 | `VCNL3682x` | `0x60` | Read two bytes from `0xFA`, low byte first. Require low byte `0x26` and upper nibble of the high byte zero. The low nibble of the high byte is a version code. VCNL36821S, VCNL36825T, and VCNL36826S share this signature. | [VCNL36821S](https://www.vishay.com/docs/80178/designingvcnl36821s.pdf), [VCNL36825T](https://www.vishay.com/docs/80235/vcnl36825t.pdf), [VCNL36826S](https://www.vishay.com/docs/84964/vcnl36826s.pdf) |
 
+### Additional Microchip, Vishay, and ST sensors
+
+| Model or OLED label | 7-bit I2C address | Identification or review outcome | Manufacturer references |
+| --- | --- | --- | --- |
+| `AT30TS01` | `0x18–0x1F` | Select `0x07`, then read the 16-bit device ID high byte first. Require high byte `0x32`. The low byte is the device revision. | [Microchip AT30TS01](https://www.mouser.com/datasheet/2/268/microchip_technology_mchp_s_a0001400554_1-1738106.pdf) |
+| `VCNL401/2` | `0x13` | Read `0x81` and require product ID `2` in bits 7:4. VCNL4010, VCNL4020 and VCNL4020X01 share this ID. Bits 3:0 encode revision. | [VCNL4010](https://www.vishay.com/docs/84138/designingvcnl4010.pdf), [VCNL4020](https://www.vishay.com/docs/83476/vcnl4020.pdf), [VCNL4020X01](https://www.vishay.com/docs/84177/vcnl4020x01.pdf) |
+| VD6283 | `0x20` at power-on | DEV_ID at `0x00` is `0x70`. The datasheet's `0x40` is the eight-bit write address. The generic probe is deferred because the register selector can change all outputs on a PCF8574 at `0x20`. | [ST VD6283TX](https://atta.szlcsc.com/upload/public/pdf/source/20221107/6EBD33A00CE513887712A14B92AACE8C.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
+
+### Semtech and Silicon Labs sensors
+
+| Model or OLED label | 7-bit I2C address | Identification or review outcome | Manufacturer datasheet |
+| --- | --- | --- | --- |
+| `SX87x` | `0x4C` | Read `0x20` and require `0x33`. The SX8733, SX8743 and SX8744 share this device ID. The probe leaves their writable interface and operating mode settings intact. | [Semtech SX8733/SX8743/SX8744](https://datasheet4u.com/pdf/700021/SX8744.pdf) |
+| `SX9310` | `0x28` | Read `0x42` with repeated START and require `0x01`. The detector uses the standard factory address. | [Semtech SX9310](https://cdck-file-uploads-europe1.s3.dualstack.eu-west-1.amazonaws.com/arduino/original/3X/f/9/f934129e2532867b165351e8ec56aeb3bc480c88.pdf) |
+| Si7060 | `0x30–0x33` | Register `0xC0` holds chip ID `1` in bits 7:4 and a revision in bits 3:0. Reliable identification from sleep requires a wake sequence. Waking reloads defaults except where the datasheet provides retention, so no additional wake-and-read probe is added. | [Silicon Labs Si7060](https://www.silabs.com/documents/public/data-sheets/si7060-datasheet.pdf) |
+
+### Lite-On light sensor probes deferred at expander addresses
+
+| Models | 7-bit I2C address | Documented identification | Manufacturer datasheets |
+| --- | --- | --- | --- |
+| LTR-507ALS-01, LTR-507ALS-WA | `0x23`, `0x3A`, `0x3B` | `0x86` defaults to `0x91` and `0x87` is manufacturer ID `0x05`. The two variants share the signature. | [LTR-507ALS-01](https://www.mouser.com/datasheet/2/239/lite-on_lite-s-a0000286413-1-1749818.pdf), [LTR-507ALS-WA](https://pese.oss-cn-shenzhen.aliyuncs.com/pdfs/2008052304_Lite-On-LTR-507ALS-WA_C710246.pdf) |
+| LTR-X140A | `0x23` | `0x86` defaults to `0x1C` and `0x87` is manufacturer ID `0x05`. | [LTR-X140A](https://optoelectronics.liteon.com/upload/download/DS86-2020-0009/LTR-X140A%20V1.5%20Final%20datasheet.PDF) |
+| LTR-X1503, LTR-X150P | `0x23` | Part and revision register `0xB3` defaults to `0x9C` on both variants. | [LTR-X1503](https://optoelectronics.liteon.com/upload/download/DS86-2021-0015/LTR-X1503%20Final%201.3.PDF), [LTR-X150P](https://optoelectronics.liteon.com/upload/download/DS86-2021-0040/LTR-X150P%20Final-Rev1.2.PDF) |
+
+The generic scan skips these transactions because the pointer byte can instead drive the output latch of a PCF8574 at `0x23` or a PCF8574A at `0x3A` or `0x3B`. [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf), [PCF8574A](https://www.ti.com/lit/ds/symlink/pcf8574a.pdf)
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
