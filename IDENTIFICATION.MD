@@ -772,6 +772,17 @@ The TUSB422 reports vendor ID `0x0451` and product ID `0x0422`. The scan skips i
 | `EMC1033` | `0x4C–0x4D` | SMBus Read Byte requires manufacturer `0xFE → 0x5D` and product `0xFD → 0x0B`. The scan skips strap options `0x3C–0x3D` because selecting a register can change PCF8574A outputs. | [SMSC EMC1033, Table 1.2 and Sections 3.2 and 5.13–5.14](https://media.digikey.com/pdf/Data%20Sheets/SMSC/EMC1033_DS_Rev1.2.pdf#page=3), [PCF8574A](https://www.ti.com/lit/ds/symlink/pcf8574a.pdf) |
 | FLD00042, FLD00050 | `0x23` | Shared footprint. Model nibble at `0x86` is `0x8` and manufacturer byte `0x87` is `0x05`. The scan defers this family because the register selector can change PCF8574 outputs. | [Fairchild FLD00042](https://www.mouser.com/datasheet/2/149/FLD00042-93652.pdf), [Fairchild FLD00050](https://www.mouser.com/datasheet/2/149/FLD00050-111683.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
 
+### Richtek chargers and SG Micro SSD PMIC
+
+| Device | 7-bit address | Probe and disposition | Manufacturer source |
+| --- | --- | --- | --- |
+| `RT9466` | `0x53` | Read `DEVICE_ID` at `0x40` and require `0x84`. | [Richtek RT9466](https://www.richtek.com/content/dam/richtek/data/en/resources/product-specifications/rt94/rt9466/product-data-sheets/pdf/DS9466-04.pdf#page=31) |
+| `RT9467` | `0x5B` | Read `DEVICE_ID` at `0x40` and require `0x95`. | [Richtek RT9467](https://www.richtek.com/assets/product_file/RT9467/RT9467_DS-02.pdf#page=46) |
+| `RT9468` | `0x5C` | Read `DEVICE_ID` at `0x40` and require `0xA3`. | [Richtek RT9468](https://www.richtek.com/assets/product_file/RT9468/DS9468-02.pdf#page=34) |
+| `SGM260320` | `0x67`, `0x6B` | Read manufacturer `0x13 → 0x42` and device `0x14 → 0x46` with repeated START. These IDs are documented for the -001. The scan skips factory address options `0x25` and `0x27` because the register selector can change PCF8574 outputs. | [SG Micro SGM260320](https://www.sg-micro.com/rect/assets/a1e245a9-2b9e-454c-a9aa-9efae6d16166/SGM260320.pdf#page=42), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
+
+The Richtek checks include the published revision nibble to reduce false matches at shared addresses. Other silicon revisions may be missed. I2C traffic to an RT9467 can service its watchdog. [Richtek-authored RT9467 driver](https://github.com/torvalds/linux/blob/master/drivers/power/supply/rt9467-charger.c)
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
