@@ -855,6 +855,18 @@ At either strap address, send each index as a separate pointer write ending in S
 | `MAX25014` | `0x6F` | Read ID `0x00 = 0x24`, revision nibble `0x01[3:0] = 0`, and reset-state dimming byte `0x04 = 0xFF`. The latter rejects a matching time from an MCP7940N, whose date register at `0x04` has unimplemented upper bits. This is a reset-state heuristic, so a configured driver can be missed. The scan omits `0x69`, where the BMI270 shares the `0x00 = 0x24` ID. | [Maxim MAX25014](https://www.analog.com/media/en/technical-documentation/data-sheets/max25014.pdf#page=28), [Microchip MCP7940N](https://ww1.microchip.com/downloads/en/DeviceDoc/20005010H.pdf), [Bosch BMI270 driver](https://github.com/boschsensortec/BMI270-Sensor-API) |
 | STC3100 | `0x70–0x77` | The ID block begins at `0x18` with `0x10`, followed by six unit-specific bytes and a CRC-8. Deferred because the `0x18` selector can change enabled channels on an overlapping TCA9548A multiplexer. STM's reference driver confirms the part byte. | [ST STC3100](https://www.st.com/resource/en/datasheet/stc3100.pdf#page=11), [ST reference driver](https://github.com/st-sw/STC3100_GenericDriver/blob/master/src/stc3100.c), [TI TCA9548A](https://www.ti.com/lit/ds/symlink/tca9548a.pdf#page=16) |
 
+### Maxim optical sensors and Vishay color sensors
+
+| OLED label | 7-bit address | Probe | Manufacturer sources |
+| --- | --- | --- | --- |
+| `MAX3010x` | `0x57` | MAX30101, MAX30102 and MAX30105 share read-only part ID `0xFF = 0x15`. Read it with repeated START. | [MAX30101](https://www.analog.com/media/en/technical-documentation/data-sheets/MAX30101.pdf), [MAX30102](https://www.analog.com/media/en/technical-documentation/data-sheets/max30102.pdf), [MAX30105](https://www.analog.com/media/en/technical-documentation/data-sheets/max30105.pdf) |
+| `MAX30112` | `0x60` | Read `0xFF = 0x20` with repeated START. | [MAX30112](https://www.analog.com/media/en/technical-documentation/data-sheets/max30112.pdf#page=38) |
+| `MAX86160` | `0x5E` | Read `0xFF = 0x1E` with repeated START. | [MAX86160](https://www.analog.com/media/en/technical-documentation/data-sheets/max86160.pdf#page=26) |
+| `VEML3328x` | `0x10` | Read two bytes from `0x0C` with repeated START. Require the first byte `0x28`. The two packages share this ID and the second byte is reserved. | [VEML3328](https://www.vishay.com/docs/84968/veml3328.pdf), [VEML3328SL](https://www.vishay.com/docs/80012/veml3328sl.pdf) |
+| `VEML6046X` | `0x29` | Read two bytes from `0x18` with repeated START and require wire order `01 00`. | [Vishay VEML6046X00, measured transaction in Figure 8](https://www.vishay.com/docs/80410/designingveml6046x00.pdf#page=13) |
+
+The listed Maxim parts require a breakout that provides the chip's supply rails and is compatible with the tester's 3.3 V I2C bus. The bare chip's core supply is 1.8 V. [SparkFun MAX30101 breakout](https://learn.sparkfun.com/tutorials/sparkfun-photodetector-max30101-hookup-guide/hardware-overview)
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
