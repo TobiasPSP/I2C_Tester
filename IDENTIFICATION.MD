@@ -821,6 +821,14 @@ Use a breakout with onboard 3.3 V I2C level shifting. The bare chip's VDDIO oper
 | `DS90UR910` | `0x36`, `0x37` | Read two bytes from `0x30` and two from `0x32` with repeated START. Require `5F 55 52 39`, the first four read-only ID characters. The scan omits `0x3C` and `0x3D` because selecting a register can change PCF8574A outputs. | [TI DS90UR910-Q1](https://www.ti.com/lit/ds/symlink/ds90ur910-q1.pdf#page=24), [PCF8574A](https://www.ti.com/lit/ds/symlink/pcf8574a.pdf) |
 | `TPS6521905` | `0x30` | Match the documented factory configuration with three repeated-START reads. Require `0x00[7:6] = 2`, `0x01 = 0x05`, and `0x26[6:0] = 0x30`. A reprogrammed address or CRC-enabled interface can prevent detection. | [TI TPS6521905-Q1, Figure 6-9 and Sections 6.6 and 6.8](https://www.ti.com/lit/ds/symlink/tps6521905-q1.pdf#page=64) |
 
+### onsemi USB switches and port controllers
+
+| Device | 7-bit address | Probe and disposition | Manufacturer sources |
+| --- | --- | --- | --- |
+| `FUSB303` | `0x31` | With repeated START, read version nibble `0x01[7:4] = 1` and device type `0x02 = 0x01`. The scan skips strap address `0x21` because selecting a register can change PCF8574 outputs. | [onsemi FUSB303, Figure 6 and Tables 4, 13 and 14](https://www.onsemi.com/download/data-sheet/pdf/fusb303-d.pdf#page=13), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
+| `FSA4480` | `0x42`, `0x43` | Read `0x00` with repeated START and require the published vendor, version and revision byte `0x09`. Other revisions may be missed. | [onsemi FSA4480, Tables 8 and 9 and Figure 7](https://www.onsemi.com/pdf/datasheet/fsa4480-d.pdf#page=12) |
+| FSA9285 | `0x25` (catalog) | The datasheet documents version bits `0x01[7:3] = 2`. The scan defers the probe because a register selector can change PCF8574 outputs at the catalog address. | [Fairchild FSA9285, Table 7](https://www.onsemi.com/pdf/datasheet/fsa9285-d.pdf#page=19), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
