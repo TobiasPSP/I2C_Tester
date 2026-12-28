@@ -88,7 +88,7 @@ If either IDE cannot connect to the board, hold **BOOT**, press and release **RS
 
 The tool scans the external bus at startup and when you press and release **BOOT**. It shows each detected address for two seconds in large Logisoso text, then shows the detected device name (or **UNKNOWN**) with a short purpose on the next line, such as **POWER** for INA228 or **ADC** for ADS1115. It shows **N/A** first if no address responds. The result stays on screen until the next test. [Espressif USB setup](https://docs.espressif.com/projects/arduino-esp32/en/latest/tutorials/cdc_dfu_flash.html)
 
-The firmware matches documented ID registers for the devices marked implemented in [IDENTIFICATION.MD](IDENTIFICATION.MD). A shared ID can produce a family label such as **ADXL34x**, **BME68x**, or **LPS25Hx**. The first matching device is shown.
+The firmware matches documented ID registers for the devices marked implemented in [IDENTIFICATION.MD](IDENTIFICATION.MD). A shared ID can produce a family label such as **ADXL-E5**, **BME68x**, or **LPS25Hx**. The first matching device is shown.
 
 The [catalog review batches](IDENTIFICATION.MD#catalog-review-batches) list additional probes checked against manufacturer datasheets, including the addresses and register values used by the firmware.
 

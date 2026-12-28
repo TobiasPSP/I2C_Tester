@@ -10,7 +10,7 @@ Addresses are 7-bit. An acknowledgement establishes that an address is occupied.
 | ADS122C04 | `0x45`, `0x44`, `0x41`, `0x40` | Call the model driver’s initialization routine and use its return status. [SparkFun wrapper](https://github.com/sparkfun/SparkFun_Qwiic_Universal_Auto-Detect/blob/main/src/src/SFE_QUAD_Sensor_ADS122C04.h) | Upstream driver |
 | ADS1115 | `0x48–0x4B` | Read two bytes from `0x02` and `0x03`. Require default thresholds `0x8000` and `0x7FFF`. With idle reset config `0x8583`, sample up to four times per analog input and restore and verify the config. A nonzero low nibble supports ADS1115-style 16-bit conversion. An all-zero low nibble is inconclusive, shown as `ADS1x15?`. Floating inputs are allowed but may produce stable or zero codes. [TI ADS1115 datasheet](https://www.ti.com/lit/ds/symlink/ads1115.pdf) · [TI ADS1015 datasheet](https://www.ti.com/lit/ds/symlink/ads1015.pdf) | Implemented and bench-tested |
 | AHT20 | `0x38` | Upstream reads one byte with 0x71 and compares the low seven bits with 0x18 or 0x1C. Status heuristic. SparkFun delegates to its AHT20 driver. [SparkFun wrapper](https://github.com/sparkfun/SparkFun_Qwiic_Universal_Auto-Detect/blob/main/src/src/SFE_QUAD_Sensor_AHT20.h) · [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Upstream probe |
-| Analog Devices ADXL345 | `0x53` or `0x1D` | Read one byte from `0x00` and expect `0xE5`. The ADXL343 shares the address options and ID, so the tester shows `ADXL34x`. [ADXL345 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/adxl345.pdf) · [ADXL343 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/adxl343.pdf) | Implemented |
+| Analog Devices ADXL312 / ADXL343 / ADXL345 / ADXL375 | `0x53` or `0x1D` | Read one byte from `0x00` and expect `0xE5`. These parts share the address options and ID, so the tester shows `ADXL-E5`. [ADXL312](https://www.analog.com/media/en/technical-documentation/data-sheets/adxl312.pdf) · [ADXL343](https://www.analog.com/media/en/technical-documentation/data-sheets/adxl343.pdf) · [ADXL345](https://www.analog.com/media/en/technical-documentation/data-sheets/adxl345.pdf) · [ADXL375](https://www.analog.com/media/en/technical-documentation/data-sheets/adxl375.pdf) | Implemented |
 | AXP192 | `0x34`, `0x35` | Read one byte from 0x03 and compare with 0x03. [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Upstream probe |
 | AXP202 | `0x34`, `0x35` | Read one byte from 0x03 and compare with 0x41. [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Upstream probe |
 | BM8563 | `0x51` | Check status registers 0x00 and 0x01 and seconds register 0x02. Upstream masks with 0xDF, 0xE0 and 0x80 respectively and expects all three results to be zero. Status heuristic. [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Upstream probe |
@@ -31,7 +31,7 @@ Addresses are 7-bit. An acknowledgement establishes that an address is occupied.
 | HDC1050 / HDC1080 | `0x40` | Read two bytes from `0xFE` and expect `0x5449`, then read two from `0xFF` and expect `0x1050`. The two parts share this signature and display as **HDC10x0**. [HDC1050](https://www.ti.com/lit/ds/symlink/hdc1050.pdf) · [HDC1080](https://www.ti.com/lit/ds/symlink/hdc1080.pdf) | Implemented |
 | HTS221 | `0x5F` | Read one byte from `0x0F` and expect `0xBC`. [ST datasheet](https://www.st.com/resource/en/datasheet/hts221.pdf) | Implemented |
 | INA219 | `0x40–0x4F` | Read two bytes from 0x00 and compare with 0x399F. Upstream checks the reset configuration. [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Upstream probe |
-| LIS3DH | `0x18`, `0x19` | Read one byte from `0x0F` and expect `0x33`. Match other candidates separately if they share the signature. [ST datasheet](https://www.st.com/resource/en/datasheet/lis3dh.pdf) | Implemented |
+| LIS3DH / LSM303AGR accelerometer | `0x18`, `0x19` | Read one byte from `0x0F` and expect `0x33`. The LSM303AGR accelerometer shares the ID at `0x19`, so the tester shows `ST ACC33`. Match other candidates separately if they share the signature. [LIS3DH](https://www.st.com/resource/en/datasheet/lis3dh.pdf) · [LSM303AGR](https://www.st.com/resource/en/datasheet/lsm303agr.pdf) | Implemented |
 | LIS3DSH | `0x1D`, `0x1E` | Read one byte from `0x0F` and expect `0x3F`. [ST datasheet](https://www.st.com/resource/en/datasheet/lis3dsh.pdf) | Implemented |
 | LM8330 | Address not filtered upstream | Read two bytes from 0x80 and compare with 00 84. The second byte is a software-revision signature. [BitBang source](https://github.com/bitbank2/BitBang_I2C/blob/master/src/BitBang_I2C.cpp) | Upstream probe |
 | LPS25H | `0x5C`, `0x5D` | Read one byte from `0x0F` and expect `0xBD`. This is also the LPS25HB signature, so the tester shows `LPS25Hx`. [ST datasheet](https://www.st.com/resource/en/datasheet/lps25h.pdf) | Implemented |
@@ -319,6 +319,38 @@ These TI parts use `0x6B`. Select `0x6F` and read one byte with a repeated START
 | `BQ25150` | `0x20` | [BQ25150](https://www.ti.com/lit/ds/symlink/bq25150.pdf) |
 | `BQ25155` | `0x35` | [BQ25155](https://www.ti.com/lit/ds/symlink/bq25155.pdf) |
 | `BQ25157` | `0x3C` | [BQ25157](https://www.ti.com/lit/ds/symlink/bq25157.pdf) |
+
+### Magnetometer, accelerometer and thermal monitor batches
+
+| Firmware label | 7-bit addresses | Register checks | Manufacturer datasheets |
+|---|---|---|---|
+| `BMM350` | `0x14–0x15` | Select `0x00` and read three bytes with a repeated START. Discard the first two dummy bytes and require `0x33` in the third byte. For the 3.3 V tester, use a breakout rated for a 3.3 V supply. The bare chip's VDD range is 1.72–1.98 V. | [BMM350](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmm350-ds001.pdf) · [Example breakout](https://wiki.dfrobot.com/sen0622/) |
+| `FXLS8964` | `0x18–0x19` | Read one byte from `0x13` and require `0x84`. | [FXLS8964AF](https://www.nxp.com/docs/en/data-sheet/FXLS8964AF.pdf) |
+| `ST MAG40` | `0x1E` | Read one byte from `0x4F` and require `0x40`. This signature is shared by LIS2MDL and the LSM303AGR magnetometer. | [LIS2MDL](https://www.st.com/resource/en/datasheet/lis2mdl.pdf) · [LSM303AGR](https://www.st.com/resource/en/datasheet/lsm303agr.pdf) |
+| `ST GYRD4` | `0x6A–0x6B` | Read one byte from `0x0F` and require `0xD4`. This signature is shared by L3GD20 and the LSM330DLC gyroscope. | [L3GD20](https://www.st.com/resource/en/datasheet/l3gd20.pdf) · [LSM330DLC](https://www.st.com/resource/en/datasheet/lsm330dlc.pdf) |
+| `AT30TSE4` | `0x18–0x1F` | Read `0x06 → 0x1114` and the high byte of `0x07 → 0x22`. Read each word MSB first. This is the temperature-sensor interface. | [AT30TSE004A](https://www.microchip.com/content/dam/mchp/documents/OTH/ProductDocuments/DataSheets/Atmel-8868-DTS-AT30TSE004A-Datasheet.pdf) |
+| `SE97` | `0x18–0x1F` | Read `0x06 → 0x1131` and the high byte of `0x07 → 0xA2`. Read each word MSB first. This is the temperature-sensor interface. | [SE97](https://www.nxp.com/docs/en/data-sheet/SE97.pdf) |
+| `SE98x` | `0x18–0x1F` | Read `0x06 → 0x1131` and the high byte of `0x07 → 0xA1`. Read each word MSB first. SE98 and SE98A share the device field. | [SE98](https://www.nxp.com/docs/en/data-sheet/SE98.pdf) · [SE98A](https://www.nxp.com/docs/en/data-sheet/SE98A.pdf) |
+| `EMC1001x` | `0x48–0x4B` | Read manufacturer byte `0xFE → 0x5D`. The product byte at `0xFD` is `0x00` at `0x48–0x49` (EMC1001) or `0x01` at `0x4A–0x4B` (EMC1001-1). | [EMC1001](https://ww1.microchip.com/downloads/en/DeviceDoc/20005411A.pdf) |
+| `EMC1046` | `0x4C–0x4D` | Read manufacturer byte `0xFE → 0x5D` and product byte `0xFD → 0x1A`. | [EMC1046/47](https://ww1.microchip.com/downloads/en/DeviceDoc/1046_1047.pdf) |
+| `EMC1047` | `0x48`, `0x4C` | Read manufacturer byte `0xFE → 0x5D` and product byte `0xFD → 0x1C`. | [EMC1046/47](https://ww1.microchip.com/downloads/en/DeviceDoc/1046_1047.pdf) |
+| `EMC1072` | `0x1C`, `0x4C`, `0x5C`, `0x6C` | Read manufacturer byte `0xFE → 0x5D` and product byte `0xFD → 0x20`. | [EMC1072](https://ww1.microchip.com/downloads/en/DeviceDoc/1072.pdf) |
+| `EMC1428` | `0x48–0x4D` | Read manufacturer byte `0xFE → 0x5D` and product byte `0xFD → 0x29`. | [EMC1428](https://ww1.microchip.com/downloads/en/DeviceDoc/20005275A.pdf) |
+| `EMC2103x` | `0x2E` | Read manufacturer byte `0xFE → 0x5D` and product byte `0xFD → 0x24` (EMC2103-1) or `0x26` (EMC2103-2/-4). | [EMC2103](https://ww1.microchip.com/downloads/en/DeviceDoc/20005250.pdf) |
+
+The EMC1001/1072 probes omit `0x38–0x3F` address options because that range overlaps PCF8574A, whose single-byte writes can change output pins. The EMC1072 option at `0x7C` is outside the scanner's address range. The memory-module temperature probes omit EEPROM addresses.
+
+### Capacitive touch controllers
+
+These Microchip and SMSC devices share the 7-bit address `0x28`. Read the manufacturer byte at `0xFE` and require `0x5D`, then read the product byte at `0xFD`. Both reads use the documented SMBus Read Byte transaction with a repeated START. The probes only select and read register pointers. Hardware validation is pending.
+
+| Firmware label | I²C address | Product byte at `0xFD` | Manufacturer datasheet |
+|---|---|---|---|
+| `CAP1203` | `0x28` | `0x6D` | [Microchip CAP1203](https://ww1.microchip.com/downloads/en/DeviceDoc/00001572B.pdf) |
+| `CAP1206` | `0x28` | `0x67` | [Microchip CAP1206](https://www.microchip.com/content/dam/mchp/documents/OTH/ProductDocuments/DataSheets/00001567B.pdf) |
+| `CAP1214` | `0x28` | `0x5A` | [SMSC CAP1214](https://ww1.microchip.com/downloads/en/DeviceDoc/1214.pdf) |
+| `CAP1293` | `0x28` | `0x6F` | [Microchip CAP1293](https://ww1.microchip.com/downloads/aemDocuments/documents/OTH/ProductDocuments/DataSheets/00001566B.pdf) |
+| `CAP1296` | `0x28` | `0x69` | [Microchip CAP1296](https://ww1.microchip.com/downloads/aemDocuments/documents/OTH/ProductDocuments/DataSheets/00001569B.pdf) |
 
 ## Adding a detector
 
