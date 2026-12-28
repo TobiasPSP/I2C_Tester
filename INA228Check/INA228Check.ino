@@ -954,10 +954,11 @@ constexpr DeviceId deviceIds[] = {
   {"WM835x", "AUDIO", 0x1A, 0x1B, {0x00, 2, 0xFFFF, 0x6143}, {}, nullptr},
   {"WM835x", "AUDIO", 0x1E, 0x1F, {0x00, 2, 0xFFFF, 0x6143}, {}, nullptr},
   {"TVP5150x", "VIDEO", 0x5C, 0x5D, {0x80, 2, 0xFFFF, 0x5150, true}, {}, nullptr},
+  {"SNx5DP159", "VIDEO", 0x5B, 0x5E, {0x00, 2, 0xFFFF, 0x4450}, {0x02, 2, 0xFFFF, 0x3135}, nullptr, {0x04, 2, 0xFFFF, 0x3920}, {0x06, 2, 0xFFFF, 0x2020}},
   {"TVP5147x", "VIDEO", 0x5C, 0x5D, {0x80, 2, 0xFFFF, 0x5147, false}, {}, nullptr},
   {"TVP5151", "VIDEO", 0x5C, 0x5D, {0x80, 2, 0xFFFF, 0x5151, true}, {}, nullptr},
   {"TVP5154x", "VIDEO", 0x5C, 0x5F, {0x80, 2, 0xFFFF, 0x5154, true}, {}, nullptr},
-  {"TVP5160", "VIDEO", 0x5C, 0x5F, {0x80, 2, 0xFFFF, 0x5160, false}, {}, nullptr},
+  {"TVP5160", "VIDEO", 0x5C, 0x5F, {0x80, 1, 0x00FF, 0x0051}, {0x81, 1, 0x00FF, 0x0060}, nullptr},
   {"TVP9900", "VIDEO", 0x5C, 0x5D, {0x80, 2, 0xFFFF, 0x0099, true}, {}, nullptr},
   {"UCS211x", "USB PWR", 0x56, 0x57, {0xFE, 1, 0x00FF, 0x005D}, {0xFD, 1, 0x00FF, 0x00E1}, nullptr},
   {"UCS2114", "USB PWR", 0x57, 0x57, {0xFE, 1, 0x00FF, 0x005D}, {0xFD, 1, 0x00FF, 0x00E3}, nullptr},
@@ -1150,6 +1151,21 @@ const char *identifyDevice(uint8_t address7bit, const char *&purpose, const char
     Serial.printf("0x%02X: BMI160 chip ID and sensor clock match.\n", unsigned(address7bit));
     purpose = "IMU";
     return "BMI160";
+  }
+  // The SNx5DP149 direct read starts at register zero without a pointer write.
+  if (address7bit >= 0x5B && address7bit <= 0x5E &&
+      Wire.requestFrom(address7bit, size_t(8), true) == 8) {
+    constexpr char expected[] = "DP149   ";
+    bool matches = true;
+    for (size_t i = 0; i < sizeof(expected) - 1; ++i) {
+      const int received = Wire.read();
+      matches &= received == expected[i];
+    }
+    if (matches) {
+      Serial.printf("0x%02X: SNx5DP149 device ID matches.\n", unsigned(address7bit));
+      purpose = "VIDEO";
+      return "SNx5DP149";
+    }
   }
   // The BOS19xx power-on read selector already points to CHIP_ID.
   if (address7bit == 0x44 && Wire.requestFrom(address7bit, size_t(2), true) == 2) {
