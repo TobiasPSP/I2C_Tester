@@ -1039,6 +1039,19 @@ The ID reads use repeated START.
 | `AW87390` | `0x58-0x5B` | Read chip ID `0x00 = 0x76`. | [Awinic datasheet](https://uploadcdn.oneyac.com/attachments/files/brand_pdf/awinic/17/96/AW87390FCR.pdf) |
 | `AW87559` | `0x58-0x5B` | Read chip ID `0x00 = 0x5A`. | [Awinic datasheet](https://doc.awinic.com/doc/202311/987ada14-7f71-4829-9745-95302261f20e.pdf) |
 
+### Motorola, Sony and Intersil imaging and video chips
+
+| Device | I²C address | Verification sequence | Primary sources |
+| --- | --- | --- | --- |
+| `MCM20014` | `0x33` | Read `0x0F = 0x23` with repeated START. | [MCM20014](https://datasheets.pl/elementy_czynne/IC/MCM/MCM20014.pdf) |
+| `MCM20027` | `0x33` | Read `0x0F = 0x50` with repeated START. | [MCM20027](https://datasheet4u.com/pdf/439441/MCM20027.pdf) |
+| `CXD1915R` | `0x44, 0x46` | Read two bytes directly and require `15 19`. The ID read starts at `0x0C`. | [CXD1915R](https://datasheet4u.com/pdf/199677/CXD1915R.pdf) |
+| `CXD1916R` | `0x44, 0x46` | Read two bytes directly and require `16 19`. The ID read starts at `0x0C`. | [CXD1916R](https://datasheet4u.com/pdf/199678/CXD1916R.pdf) |
+| `HMP8112A` | `0x44` | Read `0x1B = 0x12` with repeated START. | [HMP8112A](https://www.elektronikjk.com/elementy_czynne/IC/HMP8112A.pdf) |
+| `HMP8115` | `0x44` | Read `0x00 = 0x15` with repeated START. | [HMP8115](https://docs.rs-online.com/220e/0900766b80031655.pdf) |
+| `HMP8117` | `0x44-0x45` | Read `0x00 = 0x17` with repeated START. | [HMP8117](https://datasheet4u.com/pdf-down/H/M/P/HMP8117_IntersilCorporation.pdf) |
+| `HMP8154 / HMP8156A` | `0x20-0x21` | The common read-only ID at `0x00` is `0x54`. Deferred because selecting the register can change PCF8574 outputs on either address. | [HMP8154/HMP8156A](https://www.mouser.com/datasheet/2/698/intersil_hmp8154-56a-1277484.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.

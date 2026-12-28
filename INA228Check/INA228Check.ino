@@ -980,6 +980,11 @@ constexpr DeviceId deviceIds[] = {
   {"LM364xTT", "LED", 0x63, 0x63, {0x0C, 1, 0x00FF, 0x0004}, {}, nullptr},
   {"LM3643A", "LED", 0x67, 0x67, {0x0C, 1, 0x00FF, 0x0002}, {}, nullptr},
   {"NCT7904D", "MONITOR", 0x2D, 0x2E, {0x7A, 1, 0x00FF, 0x0050}, {0x7B, 1, 0x00FF, 0x00C5}, nullptr, {0x7C, 1, 0x00F0, 0x0050}},
+  {"MCM20014", "CAMERA", 0x33, 0x33, {0x0F, 1, 0x00FF, 0x0023}, {}, nullptr},
+  {"MCM20027", "CAMERA", 0x33, 0x33, {0x0F, 1, 0x00FF, 0x0050}, {}, nullptr},
+  {"HMP8112A", "VIDEO", 0x44, 0x44, {0x1B, 1, 0x00FF, 0x0012}, {}, nullptr},
+  {"HMP8115", "VIDEO", 0x44, 0x44, {0x00, 1, 0x00FF, 0x0015}, {}, nullptr},
+  {"HMP8117", "VIDEO", 0x44, 0x45, {0x00, 1, 0x00FF, 0x0017}, {}, nullptr},
   {"MT9M001", "CAMERA", 0x5D, 0x5D, {0x00, 2, 0xFFFF, 0x8431}, {}, nullptr},
   {"ICM45605", "IMU", 0x68, 0x69, {0x72, 1, 0x00FF, 0x00E5}, {}, nullptr},
   {"AW35206", "SWITCH", 0x18, 0x19, {0x00, 1, 0x00FF, 0x0033}, {}, nullptr},
@@ -1177,6 +1182,18 @@ const char *identifyAdsConverter(uint8_t address7bit) {
 const char *identifyDevice(uint8_t address7bit, const char *&purpose, const char *&verification) {
   purpose = nullptr;
   verification = nullptr;
+  // Sony encoders start a direct read at ID register 0x0C, low byte first.
+  if ((address7bit == 0x44 || address7bit == 0x46) &&
+      Wire.requestFrom(address7bit, size_t(2), true) == 2) {
+    const uint8_t low = Wire.read();
+    const uint8_t high = Wire.read();
+    if (high == 0x19 && (low == 0x15 || low == 0x16)) {
+      const char *model = low == 0x15 ? "CXD1915R" : "CXD1916R";
+      Serial.printf("0x%02X: %s device ID matches.\n", unsigned(address7bit), model);
+      purpose = "VIDEO";
+      return model;
+    }
+  }
   // The PI5USB30216C/D returns DEVICE_ID first without a pointer write.
   if (address7bit == 0x1D && Wire.requestFrom(address7bit, size_t(1), true) == 1 &&
       Wire.read() == 0x20) {
