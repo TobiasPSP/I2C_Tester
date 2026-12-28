@@ -1014,6 +1014,17 @@ Implemented probes use repeated START.
 | `RT9114B / RT9114C` | `0x1A-0x1B` | The RT9114C datasheet documents `0x01 = 0x10`. The catalog lists the same byte for RT9114B, whose public datasheet did not provide a matching identification field. The byte also overlaps the DS100DF410 ID field. Deferred pending a corroborating fingerprint. | [RT9114B](https://datasheet.lcsc.com/datasheet/pdf/1cea94a341d4cf3a38c533c37d37a3c7.pdf), [RT9114C](https://www.richtek.com/content/dam/richtek/data/en/resources/product-specifications/rt91/rt9114c/product-data-sheets/pdf/DS9114C-01.pdf) |
 | `NAU88L21` | `0x1B, 0x54` | The vendor documents a two-byte register selector and an ID at `0x0058`. At these addresses the second selector byte can become data for a different responder that uses a one-byte selector, including 8-bit-address EEPROMs at `0x54`. Automatic probing is deferred. | [NAU88L21](https://www.nuvoton.com/export/resource-files/en-us--DS_NAU88L21_DataSheet_EN_Rev3.7.pdf), [Microchip 24LC02B](https://www.microchip.com/en-us/product/24lc02b) |
 
+### Optical, capacitive touch and analog sensors
+
+| Device | I²C address | Verification sequence | Primary sources |
+| --- | --- | --- | --- |
+| `W1160` | `0x48` | Select `0x3E`, issue STOP, then read one byte and require `0xE5`. | [W1160](https://atta.szlcsc.com/upload/public/pdf/source/20250626/EC380DDDFFF5640B7DD2B7C1F2DA0E4C.pdf) |
+| `STK2236-X` | `0x57` | Select `0x3E`, issue STOP, then read one byte and require `0x5B`. | [STK2236X](https://datasheet.lcsc.com/datasheet/pdf/a527b45402eb57a46ee8f179df1cdaf8.pdf?productCode=C49230202) |
+| `STK3235/V2` | `0x57` | Select `0x3E`, issue STOP, then read one byte and require `0x5A`. STK3235 and V2000 share this ID and read framing. | [STK3235](https://datasheet.lcsc.com/datasheet/pdf/0b8dbdc48227bad3f73671e0f188126e.pdf?productCode=C966921), [V2000](https://datasheet.lcsc.com/datasheet/pdf/a65c041736a026990e7a38f2f0716124.pdf?productCode=C966928) |
+| `MTCH2120` | `0x20-0x21` | The documentation specifies a two-byte selector and ID `0x0000 = 0x0B`. Deferred because selecting the register can change PCF8574 outputs on both strap addresses. | [MTCH2120](https://ww1.microchip.com/downloads/aemDocuments/documents/MCU08/ProductDocuments/DataSheets/MTCH2120-12CH-CapacitiveTouchControl-DataSheet-DS40002613.pdf), [PCF8574](https://www.ti.com/lit/ds/symlink/pcf8574.pdf) |
+| `XR18910` | `0x64-0x67` | The datasheet names command `0x02` and the two-byte BCD ID `0x8910`. It does not specify the ID read turnaround framing and wire byte order explicitly. Deferred pending a manufacturer transaction example. | [XR18910](https://www.maxlinear.com/ds/xr18910.pdf) |
+| `F75385` | `0x4C` | The manufacturer brief confirms the address. It omits the register map needed to confirm the catalog byte `0x5B = 0x03` and whether the existing F7538x signature applies to this model. | [F75385](https://datasheet.datasheetarchive.com/originals/library/Datasheets-SX27/DSASW0048268.pdf) |
+
 ## Adding a detector
 
 The [datasheets.pro I²C catalog](https://datasheets.pro/i2c-addresses) supplied candidates for these probes. Register behavior and address ranges were checked against the manufacturer datasheets.
